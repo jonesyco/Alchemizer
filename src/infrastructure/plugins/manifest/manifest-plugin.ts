@@ -57,7 +57,10 @@ export function validateManifest(raw: unknown, source: string): PluginManifest {
   if (!['audio', 'image', 'document'].includes(m.category as string)) fail('category must be audio, image or document');
   const checkCommand = (c: unknown) => {
     if (typeof c !== 'string' || !c) fail('command is required');
-    if (FORBIDDEN_COMMANDS.test(basename(c as string))) fail(`command "${c}" is a shell or script interpreter, which manifests may not run`);
+    // Split on both separators: path.basename on POSIX ignores "\\", which would let
+    // "C:\\Windows\\System32\\mshta.exe" slip past the check.
+    const name = (c as string).split(/[\\/]/).pop() ?? '';
+    if (FORBIDDEN_COMMANDS.test(name)) fail(`command "${c}" is a shell or script interpreter, which manifests may not run`);
   };
   checkCommand(m.command);
   if (!Array.isArray(m.conversions) || m.conversions.length === 0) fail('conversions must be a non-empty array');

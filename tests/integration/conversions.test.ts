@@ -140,6 +140,12 @@ describe('audio', () => {
 
   it.each(['mp3', 'flac', 'ogg', 'opus', 'm4a', 'alac', 'aiff', 'wma', 'aac', 'amr'])('WAV → %s', async (fmt) => {
     if (!hasFfmpeg) return;
+    // FFmpeg builds differ (Ubuntu's lacks AMR); the plugin hides outputs whose encoder is missing.
+    const audio = app.container.get(T.plugins).list().find((p) => p.id === 'ffmpeg-audio');
+    if (!audio?.supportedOutputs.includes(fmt)) {
+      await expect(convert(join(dir, 'tone.wav'), fmt)).rejects.toMatchObject({ code: 'NO_CONVERTER_ROUTE' });
+      return;
+    }
     const r = await convert(join(dir, 'tone.wav'), fmt);
     const p = await probe(r.outputs[0]!);
     expect(Number(p.format.duration)).toBeGreaterThan(2.5);
