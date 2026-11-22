@@ -1,0 +1,57 @@
+{
+  "name": "universal-converter",
+  "productName": "Universal Converter",
+  "version": "0.1.0",
+  "description": "Cross-platform audio, image and document conversion suite",
+  "main": "out/main/index.js",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "electron-vite build && electron-builder",
+    "test:e2e": "node tests/e2e/make-fixtures.mjs tests/.tmp/fixtures && node tests/e2e/app.e2e.mjs tests/.tmp/fixtures tests/.tmp/shots"
+  },
+  "dependencies": {
+    "docx": "^9.16.0",
+    "jszip": "3.10",
+    "mammoth": "1.8",
+    "marked": "^14.1.4",
+    "node-html-parser": "^6.1.13",
+    "pdf-lib": "1.17",
+    "pdfjs-dist": "4.10",
+    "sharp": "^0.33.5",
+    "tesseract.js": "^5.1.1",
+    "turndown": "7.2",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/react": "18.3",
+    "@types/react-dom": "18.3",
+    "@types/turndown": "^5.0.6",
+    "@vitejs/plugin-react": "4.3",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "2.3",
+    "playwright": "1.48",
+    "react": "18.3",
+    "react-dom": "18.3",
+    "typescript": "5.6",
+    "vite": "5.4",
+    "vitest": "2.1"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.21.5": true,
+    "sharp@0.33.5": true,
+    "tesseract.js": false
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Universal Converter"
+}

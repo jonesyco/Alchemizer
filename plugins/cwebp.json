@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "cwebp",
+  "name": "Google cwebp",
+  "description": "Optional higher-effort WebP encoder from libwebp. Takes over PNG/JPEG → WebP when installed (priority above sharp).",
+  "category": "image",
+  "command": "cwebp",
+  "priority": 75,
+  "defaults": { "quality": 82 },
+  "conversions": [
+    { "from": ["png", "jpg", "tiff"], "to": ["webp"], "args": ["-quiet", "-mt", "-m", "6", "-q", "{quality}", "-metadata", "all", "{input}", "-o", "{output}"] }
+  ]
+}

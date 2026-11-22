@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "jpeg-xl",
+  "name": "JPEG XL (libjxl)",
+  "description": "Adds the JPEG XL format using the reference cjxl/djxl tools. Example of adding a brand-new format without touching core code.",
+  "category": "image",
+  "command": "cjxl",
+  "priority": 45,
+  "timeoutSec": 600,
+  "defaults": { "quality": 90 },
+  "formats": [
+    {
+      "id": "jxl",
+      "name": "JPEG XL",
+      "category": "image",
+      "extensions": ["jxl"],
+      "mimeTypes": ["image/jxl"],
+      "lossy": true,
+      "supportsTransparency": true,
+      "sizeHint": 1.0,
+      "magic": [{ "offset": 0, "hex": "ff0a" }, { "offset": 0, "hex": "0000000c4a584c20" }]
+    }
+  ],
+  "conversions": [
+    { "from": ["png", "jpg", "gif"], "to": ["jxl"], "args": ["{input}", "{output}", "-q", "{quality}"] },
+    { "from": ["jxl"], "to": ["png"], "command": "djxl", "args": ["{input}", "{output}"] }
+  ]
+}

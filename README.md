@@ -1,0 +1,118 @@
+<div align="center">
+
+<img src="resources/icon.png" width="96" alt="Universal Converter icon">
+
+# Universal Converter
+
+**Convert audio, images and documents in one desktop app.**
+
+[![CI](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-0.1.0-2b59c3)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b6575)
+![Formats](https://img.shields.io/badge/formats-38-0e8c7f)
+
+![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)
+![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933?logo=nodedotjs&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-audio-007808?logo=ffmpeg&logoColor=white)
+![Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)
+
+</div>
+
+Drop in files or whole folders. Universal Converter detects each file's real type from its contents and offers every format it can become. When no converter handles a pair directly, it chains two or three together (for example DOCX → HTML → PDF) and shows that route before you start.
+
+![Batch view](docs/images/batch.png)
+
+## Features
+
+- **Batch conversion:** files and folders by drag and drop, a different output format per file, conversions run in parallel, and pause, resume, cancel and retry per job.
+- **Audio:** bitrate, sample rate, mono/stereo, loudness or peak normalisation. Tags and album art are kept.
+- **Images:** resize with or without keeping the aspect ratio, crop, quality, watermark, EXIF and colour-profile preservation, and transparency flattening for formats without alpha.
+- **Documents:** anything to PDF, OCR for scanned PDFs (searchable PDF or text), PDF merge, split and compress, and extraction of images embedded in PDF and Office files.
+- **Safe by design:** input files are never executed, each job works in a private temp folder, output paths are checked so nothing is written outside the output folder, external tools run without a shell, and the UI is sandboxed.
+- **Extensible:** add a new format and the tool that converts it with a JSON file. No code changes or rebuild needed.
+
+## Supported formats
+
+| | Built in | With optional tools |
+|---|---|---|
+| **Audio** | MP3, WAV, FLAC, AAC, M4A, ALAC, OGG, Opus, AIFF, WMA, AMR (needs **FFmpeg**) | MIDI → audio (FluidSynth + SoundFont) |
+| **Images** | JPEG, PNG, WebP, AVIF, GIF, TIFF, SVG, ICO, BMP | HEIC, camera RAW (ImageMagick) |
+| **Documents** | PDF, DOCX, HTML, Markdown, TXT, RTF, EPUB, XLSX, CSV, PPTX (text outline) | DOC, ODT, PPT and high-fidelity Office → PDF (LibreOffice), richer EPUB/ODT (Pandoc), strong PDF compression (Ghostscript) |
+
+The **Formats** page in the app shows what is active on your machine and what each missing tool would add. Restart the app after installing a tool.
+
+## Install
+
+Download `Universal Converter-Setup-<version>.exe` and run it. The installer is not code-signed yet, so Windows SmartScreen will ask you to confirm (**More info → Run anyway**).
+
+For audio conversion, install FFmpeg and make sure it is on your `PATH`:
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+## Build from source
+
+Requires Node 20 or later.
+
+```bash
+npm install
+npm run dev              # run with hot reload
+npm run build && npm start
+npm run package          # installer → release/
+```
+
+## Tests
+
+```bash
+npm test                         # unit + integration: real FFmpeg, sharp and document conversions
+UC_TEST_OCR=1 npm test           # also OCR (downloads English language data once)
+npm run build && npm run test:e2e  # drives the built app with Playwright and saves screenshots
+```
+
+To test the packaged app instead of the dev build, set `UC_APP_EXE` to the path of the built executable.
+
+## Add a format with a JSON plugin
+
+Put a manifest in the `plugins` folder. [`plugins/jpeg-xl.json`](plugins/jpeg-xl.json) adds JPEG XL, including file detection, using the `cjxl` and `djxl` tools:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "jpeg-xl",
+  "name": "JPEG XL (libjxl)",
+  "category": "image",
+  "command": "cjxl",
+  "formats": [{ "id": "jxl", "name": "JPEG XL", "category": "image", "extensions": ["jxl"], "mimeTypes": ["image/jxl"] }],
+  "conversions": [{ "from": ["png", "jpg"], "to": ["jxl"], "args": ["{input}", "{output}", "-q", "{quality}"] }]
+}
+```
+
+Manifests cannot run code, shells or script interpreters. See [architecture §6.2](docs/architecture.md#62-manifest-plugins-third-party-declarative-sandboxed) for the rules.
+
+## Screenshots
+
+| Audio preview and route | Job monitor |
+|---|---|
+| ![Audio inspector](docs/images/audio-inspector.png) | ![Jobs](docs/images/jobs.png) |
+| **Formats and converters** | **Dark mode** |
+| ![Formats](docs/images/formats.png) | ![Dark mode](docs/images/dashboard-dark.png) |
+
+## Documentation
+
+- [Architecture](docs/architecture.md): layers and diagrams, domain model, converter engine, plugin framework, database schema, security model, UI wireframes, technology choices.
+- [Roadmap](docs/roadmap.md): MVP status and known limits, production roadmap, testing, deployment and performance strategy.
+
+## Project structure
+
+```
+src/core/            domain model and application logic (no Electron, fully unit-tested)
+src/infrastructure/  converter plugins, format detection, filesystem, processes, persistence
+src/main/            Electron main process and IPC
+src/renderer/        React UI
+plugins/             JSON plugin manifests
+tests/               unit, integration and end-to-end tests
+docs/                architecture and roadmap
+```

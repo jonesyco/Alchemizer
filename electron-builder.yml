@@ -1,0 +1,35 @@
+appId: com.universalconverter.app
+productName: Universal Converter
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+asarUnpack:
+  - node_modules/sharp/**/*
+  - node_modules/@img/**/*
+  - node_modules/tesseract.js*/**/*
+extraResources:
+  - from: plugins
+    to: plugins
+win:
+  target: [nsis]
+  icon: resources/icon.png
+mac:
+  target: [dmg]
+  category: public.app-category.productivity
+  hardenedRuntime: true
+linux:
+  target: [AppImage, deb]
+  category: Utility
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Universal Converter
+  artifactName: ${productName}-Setup-${version}.${ext}
+  uninstallDisplayName: Universal Converter
+  deleteAppDataOnUninstall: false
