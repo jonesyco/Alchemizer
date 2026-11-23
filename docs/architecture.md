@@ -128,10 +128,12 @@ uConvert/
 │  │  ├─ persistence/               history/favorites/settings repository
 │  │  ├─ pdf/                       pdf-lib toolkit, Ghostscript rasteriser
 │  │  ├─ ocr/                       tesseract.js service
+│  │  ├─ speech/                    document → script → chunks; Kokoro worker process and its manager
 │  │  └─ plugins/
 │  │     ├─ ffmpeg/                 audio + image gap-filler
 │  │     ├─ image/                  sharp/libvips, ICO encoder
 │  │     ├─ documents/              Markdown/HTML/RTF/DOCX/EPUB/PPTX/XLSX/PDF built-ins
+│  │     ├─ speech/                 read-aloud converter (voicing, resume cache, chapters, encoding)
 │  │     ├─ external/               LibreOffice, Pandoc, ImageMagick, FluidSynth
 │  │     └─ manifest/               declarative JSON plugins
 │  ├─ main/                         Electron main: window, IPC, HTML→PDF, PDF rasteriser, previews
@@ -297,6 +299,7 @@ A module is a **factory that probes the machine**. For example, `ffmpegAudioModu
 | `ffmpeg-audio` | MP3, WAV, FLAC, AAC, M4A, ALAC, OGG, Opus, AIFF, WMA, AMR (in ↔ out), plus the soundtrack of any video container; resample, channels, bitrate, loudness/peak normalisation, tags, cover art | 80 |
 | `ffmpeg-video` | MP4, MKV, WebM, MOV, AVI, WMV, FLV, MPEG, TS, 3GP, OGV in ↔ out; → GIF (two-pass palette), PNG/JPEG still frame. Per-stream copy-or-encode (lossless remux), H.264/H.265/VP9/AV1, resolution, fps, trim, remove audio, subtitles kept in MKV, GPU encoders with software fallback | 80 |
 | `ffmpeg-image` | BMP/ICO → PNG, any → BMP (gap filler) | 20 |
+| `speech` | TXT, MD, HTML, DOCX, EPUB → MP3, M4B, M4A, Opus, OGG, FLAC, WAV, read aloud by the Kokoro voice model; PDF and other documents reach it through their TXT/HTML converters | 60 |
 | `sharp-image` | JPEG, PNG, WebP, AVIF, GIF, TIFF, SVG → same + ICO, SVG; resize, crop, quality, watermark, EXIF/ICC, transparency, animation | 70 |
 | `builtin-documents` | MD↔HTML, HTML→TXT/RTF/DOCX/EPUB, RTF→HTML/TXT, DOCX→HTML/TXT, EPUB→HTML, PPTX→HTML (text), XLSX/XLS/CSV↔XLSX/CSV/HTML, PDF→TXT (OCR fallback)/PNG/JPG, JPG/PNG→PDF, HTML→PDF (Chromium) | 30–50 |
 | `libreoffice` | DOC/DOCX/ODT/RTF/TXT/HTML ↔ PDF/DOCX/DOC/ODT/RTF/TXT/HTML; XLS(X)/CSV; PPT(X)→PDF | 85 |
@@ -310,6 +313,22 @@ A module is a **factory that probes the machine**. For example, `ffmpegAudioModu
 - **GPU encoders are tested, not assumed.** FFmpeg builds often list NVENC, Quick Sync and AMF regardless of the hardware present. Each candidate encodes a 0.2 s test clip once at startup, and the Formats page reports the ones that work. If a GPU encode still fails on a real file (driver limits, odd sizes), the job retries in software and says so.
 - **Cover art isn't video.** `primaryVideo()` skips one-frame `attached_pic` streams, so an MP3 with album art is never offered video targets, and an MP4 with a cover keeps its real video track.
 - **Detection:** MP4 is told apart from M4A by ftyp brand (`M4A ` vs `isom`/`mp42`). MKV and WebM are told apart by EBML DocType, and WMV and WMA by the ASF video stream GUID. MPEG-TS is recognised by a 0x47 sync byte every 188 (or 192) bytes.
+
+### 6.1.2 Read-aloud specifics
+
+```
+document ──► script ──────────────► passages ──► speech worker ──► audio.f32 ──► FFmpeg ──► M4B / MP3 …
+            (chapters, headings,     (≤260 chars,   (Kokoro-82M,     (resume       (chapters
+             paragraphs, cleaned)     with pauses)   own process)     cache)        from headings)
+```
+
+- **Reading the document.** HTML-like inputs (HTML, Markdown, DOCX via mammoth, EPUB spine items) are walked as a tree: code blocks, images, scripts and footnote markers are skipped, tables are read row by row. The chapter level is the highest heading level that occurs more than once, so a single `<h1>` title doesn't make the whole book one chapter. A heading with no text of its own ("Part One" straight before "Chapter 1") is read at the start of the next chapter rather than becoming a two-second chapter. Plain text and PDF text get page-furniture removal (lines repeated at the top or bottom of at least 40 % of pages, and page numbers), de-hyphenation, line joining, and chapter detection from lines like "Chapter 3" or "Epilogue".
+- **Cleaning for the ear.** URLs are read as their domain, e-mail addresses as "name at host dot com", citation markers like `[12]` are dropped, ligatures are unfolded. Kokoro's own normaliser handles numbers, money, times and titles (Dr., Mr.).
+- **Passages.** Sentences (abbreviation-aware) are packed into passages of at most 260 characters, under the model's 510-token limit even after "$12.50" expands to words. Each passage is trimmed of the model's own leading and trailing silence and followed by a deliberate pause: 150 ms between passages, 500 ms after a paragraph, 750 ms after a heading, 1.4 s at a chapter end, all scaled by the pace.
+- **Out of process.** Inference in Electron's main process stalled its event loop for up to 2.2 s per passage, and onnxruntime-node crashes when loaded in worker threads. So the model runs in an Electron `utilityProcess` (a plain Node child process in tests), started on first use and stopped after 90 s idle to return its ~600 MB. If it crashes, the passage fails and the next call starts a fresh worker.
+- **Resumable.** Passages are written to a raw sample file in `userData/cache/speech-resume/<hash>`, keyed by the passages, voice, pace and model. Pausing, cancelling, a crash or a reboot therefore costs at most one passage: the next run continues from the state file. Caches are removed on success, and abandoned ones after 14 days.
+- **One-time download.** The fp32 model (326 MB) comes from Hugging Face into `userData/models` on first use, with progress shown in the job and on the sample button. No document text is sent anywhere. fp32 was chosen over the 92 MB int8 build because it ran faster on the CPU we measured (about 2× vs 1.3× real time on an Intel Core Ultra 5 125U). DirectML failed on the model's ConvTranspose layers, so inference is CPU-only.
+- **Encoding.** FFmpeg reads the float samples and an `FFMETADATA` file with one `[CHAPTER]` per chapter plus title, album, genre `Audiobook` and the voice name. M4B, M4A, MP3 (ID3 CHAP), Opus, OGG and FLAC keep the chapters. WAV works without FFmpeg.
 
 ### 6.2 Manifest plugins (third-party, declarative, sandboxed)
 
@@ -416,6 +435,7 @@ CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER 
 | **Decompression bombs** | libvips pixel limit (≈268 MP). ZIP-based documents are refused if they inflate beyond 1 GB. The input size limit is configurable (default 20 GB). | `sharp-image.plugin.ts`, `office.ts` |
 | **Untrusted renderer** | `sandbox: true`, `contextIsolation`, no `nodeIntegration`, strict CSP (`script-src 'self'`, which is strict enough that it blocks Playwright's own `eval`), permission requests denied, navigation and popups blocked. The IPC sender is checked against the main window, and every argument is type-checked and clamped. Audio playback uses opaque tokens, not paths. | `main/index.ts`, `ipc-validate.ts`, `index.html` |
 | **Secure temp files** | One private temp dir per job (`mkdtemp`, mode 0700), always removed in `finally`, and purged at startup in case of a crash. Partial outputs never appear in the user's folder, because only verified files are moved there. | `node-file-system.ts`, `conversion-engine.ts` |
+| **Speech model** | The voice model runs in a separate utility process with no window and only a message channel to the app. It is downloaded over HTTPS from Hugging Face once; document text never leaves the machine. Voice ids and pace are validated against a fixed list and range at the IPC boundary. | `kokoro-worker.ts`, `kokoro-synthesizer.ts`, `ipc-validate.ts` |
 | **Plugin isolation** | Third-party extension is declarative only (§6.2). LibreOffice runs with a throw-away profile per job (no user macros). Ghostscript runs with `-dSAFER`, Pandoc with `--sandbox`. | plugins |
 
 ## 9. UI
@@ -456,7 +476,8 @@ Dashboard (empty Convert view):   Jobs:                                 PDF tool
 
 | | |
 |---|---|
-| ![Batch](images/batch.png) | ![Audio inspector](images/audio-inspector.png) |
+| ![Batch](images/batch.png) | ![Read aloud](images/read-aloud.png) |
+| ![Video inspector](images/video-inspector.png) | ![Audio inspector](images/audio-inspector.png) |
 | ![Jobs](images/jobs.png) | ![Formats](images/formats.png) |
 | ![Dashboard](images/dashboard.png) | ![Dark mode](images/dashboard-dark.png) |
 

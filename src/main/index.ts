@@ -3,8 +3,10 @@ import { createReadStream, existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { extname, join } from 'node:path';
-import { app, BrowserWindow, nativeTheme, protocol, session } from 'electron';
+import { app, BrowserWindow, nativeTheme, protocol, session, utilityProcess } from 'electron';
 import { bootstrap, T, type AppServices } from '../infrastructure/bootstrap';
+import { KokoroSynthesizer, type SpawnWorker } from '../infrastructure/speech/kokoro-synthesizer';
+import type { FromWorker } from '../infrastructure/speech/protocol';
 import { ElectronHtmlRenderer } from './electron-html-renderer';
 import { ElectronPdfRasterizer } from './electron-pdf-rasterizer';
 import { registerIpc } from './ipc-handlers';
@@ -13,6 +15,23 @@ import { PreviewService } from './preview';
 const isDev = !!process.env['ELECTRON_RENDERER_URL'];
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
+let speech: KokoroSynthesizer | null = null;
+
+/**
+ * Runs the speech model in an Electron utility process: a Node process with
+ * no window and no access to the UI, killed when the app quits.
+ */
+function utilitySpawner(script: string): SpawnWorker {
+  return () => {
+    const child = utilityProcess.fork(script, [], { serviceName: 'Universal Converter speech', stdio: 'ignore' });
+    return {
+      send: (m) => child.postMessage(m),
+      onMessage: (cb) => void child.on('message', (m: FromWorker) => cb(m)),
+      onExit: (cb) => void child.on('exit', (code) => cb(code)),
+      kill: () => void child.kill(),
+    };
+  };
+}
 
 // Audio previews stream through an opaque token, never a raw path from the renderer.
 const mediaTokens = new Map<string, string>();
@@ -79,7 +98,11 @@ app.whenReady().then(async () => {
 
   const resources = app.isPackaged ? process.resourcesPath : app.getAppPath();
   const userData = app.getPath('userData');
+  // Test runs can point at an already-downloaded model instead of fetching 330 MB per run.
+  const models = process.env['UC_E2E'] === '1' && process.env['UC_SPEECH_MODELS'] ? process.env['UC_SPEECH_MODELS'] : join(userData, 'models');
+  speech = new KokoroSynthesizer(utilitySpawner(join(__dirname, 'speech-worker.js')), models);
   services = await bootstrap({
+    speech,
     userDataDir: userData,
     pluginDirs: [join(resources, 'plugins'), join(userData, 'plugins')],
     htmlRenderer: new ElectronHtmlRenderer(),
@@ -94,12 +117,13 @@ app.whenReady().then(async () => {
   if (interrupted.length) console.log(`[info] ${interrupted.length} interrupted job(s) recovered into history`);
 
   const c = services.container;
-  const preview = new PreviewService(c.get(T.formats), c.get(T.probe), c.get(T.tools), c.get(T.runner), (path) => {
+  const mediaUrl = (path: string) => {
     const token = randomBytes(16).toString('hex');
     mediaTokens.set(token, path);
     return `ucmedia://${token}/`;
-  });
-  registerIpc(services, () => mainWindow, preview);
+  };
+  const preview = new PreviewService(c.get(T.formats), c.get(T.probe), c.get(T.tools), c.get(T.runner), mediaUrl);
+  registerIpc(services, () => mainWindow, preview, { mediaUrl, sampleDir: join(userData, 'cache', 'voice-samples') });
 
   mainWindow = createWindow();
   mainWindow.on('closed', () => (mainWindow = null));
@@ -128,10 +152,11 @@ async function serveRange(path: string, range: string | null): Promise<Response>
 
 const MIME: Record<string, string> = {
   mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', ogv: 'video/ogg',
-  mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', aiff: 'audio/aiff',
+  mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', m4b: 'audio/mp4', aac: 'audio/aac', aiff: 'audio/aiff',
 };
 
 app.on('before-quit', () => {
+  void speech?.dispose();
   if (!services) return;
   services.container.get(T.queue).shutdown();
   void services.container.get(T.history).flush();

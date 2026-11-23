@@ -11,7 +11,9 @@ const userData = mkdtempSync(join(tmpdir(), 'uc-e2e-'));
 const outDir = join(userData, 'out');
 // UC_APP_EXE=path/to/packaged.exe tests the installed/packaged app instead of the dev build.
 const exe = process.env.UC_APP_EXE;
-const app = await electron.launch({ ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, UC_E2E: '1', UC_USER_DATA: userData } });
+// Reuse a downloaded voice model when there is one (UC_TEST_TTS runs leave it in tests/.tmp/models).
+const models = resolve('tests/.tmp/models');
+const app = await electron.launch({ ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, UC_E2E: '1', UC_USER_DATA: userData, UC_SPEECH_MODELS: models } });
 const page = await app.firstWindow();
 const logs = [];
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
@@ -28,7 +30,7 @@ await page.waitForSelector('table.files tbody tr');
 await page.evaluate(() => {
   const s = window.__ucTest.store;
   const pick = { audio: 'flac', image: 'webp', document: 'pdf', video: 'webm' };
-  s.set({ files: s.get().files.map((f) => ({ ...f, target: f.availableOutputs.includes(pick[f.category]) ? pick[f.category] : f.availableOutputs[0] })) });
+  s.set({ files: s.get().files.map((f) => ({ ...f, target: f.name === 'Short story.md' ? 'm4b' : f.availableOutputs.includes(pick[f.category]) ? pick[f.category] : f.availableOutputs[0] })) });
   const docx = s.get().files.find((f) => f.format === 'docx') ?? s.get().files[0];
   s.set({ selected: docx.path });
 });
@@ -52,6 +54,21 @@ if (mp4) {
   await page.screenshot({ path: join(shots, '3b-video-inspector.png') });
   await page.evaluate(() => document.querySelector('.inspector')?.scrollTo(0, 420));
   await page.screenshot({ path: join(shots, '3c-video-options.png') });
+}
+
+const story = await page.evaluate(() => window.__ucTest.store.get().files.find((f) => f.name === 'Short story.md')?.path);
+if (story) {
+  await page.evaluate((p) => window.__ucTest.store.set({ selected: p }), story);
+  await page.waitForTimeout(1200);
+  // Play a sample: exercises the speech utility process inside Electron.
+  const sample = page.getByRole('button', { name: /Play a sample/ });
+  await sample.scrollIntoViewIfNeeded();
+  await sample.click();
+  for (let i = 0; i < 300 && !(await sample.isEnabled()); i++) await page.waitForTimeout(200);
+  await page.evaluate(() => document.querySelector('.inspector')?.scrollTo(0, 0));
+  await page.screenshot({ path: join(shots, '3d-read-aloud.png') });
+  await page.evaluate(() => document.querySelector('.inspector')?.scrollTo(0, 10000));
+  await page.screenshot({ path: join(shots, '3e-voice-options.png') });
 }
 
 await page.getByRole('button', { name: /^Convert \d+ files?$/ }).click();

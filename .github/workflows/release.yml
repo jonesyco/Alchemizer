@@ -67,9 +67,19 @@ jobs:
         run: |
           INSTALLER="release/Universal Converter-Setup-${{ steps.version.outputs.version }}.exe"
           test -f "$INSTALLER"
+          # Use this version's section of CHANGELOG.md as the release notes;
+          # fall back to GitHub's generated notes if there isn't one.
+          awk -v v="${{ steps.version.outputs.version }}" '
+            /^## / { on = (index($0, "## " v " ") == 1 || $0 == "## " v); next }
+            on' CHANGELOG.md > release-notes.md 2>/dev/null || true
+          if [ -s release-notes.md ]; then
+            NOTES=(--notes-file release-notes.md)
+          else
+            NOTES=(--generate-notes)
+          fi
           gh release create "${{ steps.version.outputs.tag }}" \
             "$INSTALLER" \
             "$INSTALLER.blockmap" \
             --target "${{ github.sha }}" \
             --title "Universal Converter ${{ steps.version.outputs.version }}" \
-            --generate-notes
+            "${NOTES[@]}"

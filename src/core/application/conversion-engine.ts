@@ -95,9 +95,10 @@ export class ConversionEngine {
   }
 
   async convert(spec: ConvertSpec, ctx: EngineRunContext): Promise<ConvertOutcome> {
-    const stage = (name: keyof typeof STAGE, f = 0) => {
+    // `detail` is a converter's own description ("chapter 3 of 12"), shown instead of the stage name.
+    const stage = (name: keyof typeof STAGE, f = 0, detail?: string) => {
       const [a, b] = STAGE[name];
-      ctx.progress(a + (b - a) * Math.min(1, Math.max(0, f)), name);
+      ctx.progress(a + (b - a) * Math.min(1, Math.max(0, f)), detail || name);
     };
     const checkAbort = () => {
       if (ctx.signal.aborted) throw new ConversionError('CANCELLED', 'The job was cancelled.');
@@ -182,7 +183,7 @@ export class ConversionEngine {
         const step = route[i]!;
         const isFinal = i === route.length - 1;
         const stepFormat = this.formats.require(step.to);
-        const hopProgress = (f: number) => stage('process', (i + Math.min(1, Math.max(0, f))) / route.length);
+        const hopProgress = (f: number, detail?: string) => stage('process', (i + Math.min(1, Math.max(0, f))) / route.length, detail);
         hopProgress(0);
 
         const validation = await step.plugin.validate(current, ctx.signal);
@@ -199,7 +200,7 @@ export class ConversionEngine {
         ctx.log('info', `Step ${i + 1}/${route.length}: ${step.from} → ${step.to} via ${step.plugin.name}`);
         const result = await step.plugin.convert(
           { input: current, outputFormat: step.to, outputPath: hopOut, options: spec.options, isFinalStep: isFinal },
-          { signal: ctx.signal, tempDir, reportProgress: (f) => hopProgress(f), log: (lvl, msg) => ctx.log(lvl, `[${step.plugin.id}] ${msg}`) },
+          { signal: ctx.signal, tempDir, reportProgress: (f, detail) => hopProgress(f, detail), log: (lvl, msg) => ctx.log(lvl, `[${step.plugin.id}] ${msg}`) },
         );
         warnings.push(...result.warnings);
         if (result.outputs.length === 0) throw new ConversionError('TOOL_FAILED', `${step.plugin.name} produced no output.`);
@@ -207,7 +208,8 @@ export class ConversionEngine {
         produced = result.outputs;
         const hopStat = await this.fs.stat(produced[0]!);
         if (!hopStat?.isFile || hopStat.size === 0) throw new ConversionError('TOOL_FAILED', `${step.plugin.name} produced an empty file.`);
-        current = { path: produced[0]!, name: basename(produced[0]!), size: hopStat.size, format: stepFormat.id, category: stepFormat.category };
+        // Keep the user's file name on intermediates: later steps use it for titles and tags.
+        current = { path: produced[0]!, name: `${basename(input.name, extname(input.name))}.${primaryExtension(stepFormat)}`, size: hopStat.size, format: stepFormat.id, category: stepFormat.category };
       }
 
       // ── 5. Verification (in temp, before the user can see the file) ─────

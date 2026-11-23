@@ -24,6 +24,9 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 | | Lossless remux, H.264/H.265/VP9/AV1, resolution, fps, quality, trim, remove audio, subtitles (MKV) | Done, tested |
 | | GPU encoding (NVENC, Quick Sync, AMF, VideoToolbox) with per-machine probing and software fallback | Done, verified on Intel Quick Sync |
 | | In-app preview: poster frame + seekable player (HTTP Range streaming) | Done, verified in the app |
+| **Read aloud** | TXT, MD, HTML, DOCX, EPUB, PDF (incl. OCR) → MP3, M4B, M4A, Opus, OGG, FLAC, WAV with 23 English voices and four paces | Done, tested with a stand-in worker; real model verified in an opt-in test and in the app |
+| | Chapters from headings (M4B, MP3, Opus, OGG, FLAC), PDF page-furniture removal, URL/e-mail/citation clean-up | Done, tested |
+| | Resume after pause, cancel or crash; out-of-process model; voice samples; word count and listening-time estimate | Done, tested |
 | **Images** | JPEG, PNG, WebP, AVIF, GIF, TIFF, SVG in; + ICO, SVG (embedded raster) out | Done, tested |
 | | BMP/ICO in, BMP out (FFmpeg) | Done, tested |
 | | HEIC, camera RAW | Via ImageMagick when installed (**not tested here**) |
@@ -40,7 +43,8 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 
 ### Known MVP limitations (deliberate, and on the roadmap)
 
-- **Pause restarts the job.** External encoders can't be frozen portably (Windows has no SIGSTOP). Pausing a running job aborts it, and resume starts that file again. Already-finished files in a batch are unaffected, because each file is its own job.
+- **Pause restarts the job.** External encoders can't be frozen portably (Windows has no SIGSTOP). Pausing a running job aborts it, and resume starts that file again. Already-finished files in a batch are unaffected, because each file is its own job. Read-aloud jobs are the exception: they resume from the last finished passage.
+- **Read-aloud is English only and CPU-bound.** Kokoro's JavaScript runtime ships American and British English voices. On a 15 W laptop CPU it reads at about 2× real time, so a 10-hour book takes about 5 hours; desktop CPUs are faster. Text in other languages is read with English pronunciation (the job warns when most of the text isn't in Latin script).
 - **Code plugins run in the main process.** They are first-party. Third-party extension is manifest-only, so it is sandboxed by construction.
 - **PDF operations load the whole file into memory** (pdf-lib, pdf.js). Audio and image paths stream (FFmpeg and libvips process incrementally).
 - **Hardware acceleration is used for video encoding only.** Audio and image codecs have no mainstream GPU encoders, and libvips already uses SIMD (Highway). Decoding stays on the CPU (`-hwaccel` interacts badly with software filters); GPU decode is a Phase 2 item. VAAPI on Linux isn't used yet because it needs an explicit upload filter graph.
@@ -66,6 +70,7 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 - Watch folders (auto-convert anything dropped into a folder) and CLI mode reusing the same engine (`uconvert in.docx --to pdf`).
 
 ### 2.3 Phase 3: Breadth
+- Read aloud: more languages (Kokoro's Python voices for Spanish, French, Japanese and others, or Piper voices), a pronunciation dictionary for names and jargon, one file per chapter, cover art from EPUB/DOCX in M4B files, GPU inference once DirectML or WebGPU handle the model's ConvTranspose layers.
 - Video: GPU decoding, VAAPI on Linux, HDR → SDR tone mapping, burned-in subtitles, two-pass target-size encoding ("fit in 25 MB"), audio track selection for multi-language files.
 - Plugin marketplace: signed manifest bundles, and WASM-based code plugins (WASI, no filesystem beyond granted dirs) for logic that can't be expressed declaratively.
 - More formats: JPEG XL natively (once libvips ships it), WebVTT/SRT subtitles, DjVu, XPS, Apple Pages/Numbers/Keynote (via LibreOffice import filters).
@@ -78,6 +83,7 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 | **Unit** | Route planning, queue state machine and concurrency, engine pipeline with fakes (cancellation, cleanup, collisions, traversal), path sanitisation, manifest validation, magic sniffing, page ranges, ICO and RTF encoders | Vitest | `tests/unit` |
 | **Integration** | Real conversions through `bootstrap()`, so the wiring is the same as the app: 10 audio encoders, tags/art/resample/normalise, image transforms and formats, multi-hop document routes, round trips (MD→DOCX→MD, MD→EPUB→TXT, HTML→RTF→TXT, CSV→XLSX→CSV), PDF merge/split/compress/extract, corrupt-input handling | Vitest + FFmpeg + sharp | `tests/integration` |
 | **OCR** | tesseract.js recognises text and writes a searchable PDF | Vitest, opt-in (`UC_TEST_OCR=1`) | `tests/integration/ocr.test.ts` |
+| **Read aloud** | Script building and clean-up (unit); the worker protocol, crashes, cancellation, idle shutdown, every input format, chapters, pace, resume and skipped passages through a stand-in worker that "speaks" tones (integration, runs in CI); the real Kokoro model end to end (opt-in, `UC_TEST_TTS=1`) | Vitest + FFmpeg | `tests/unit/speech-script.test.ts`, `tests/integration/speech.test.ts` |
 | **End-to-end** | Launch the built Electron app, add a mixed batch, convert, inspect jobs, screenshot every view in light and dark | Playwright `_electron` | `tests/e2e` |
 
 Principles:
@@ -92,12 +98,13 @@ Run them:
 ```bash
 npm test                      # unit + integration (≈10 s)
 UC_TEST_OCR=1 npm test        # + OCR (downloads language data once)
+UC_TEST_TTS=1 npm test        # + the real voice model (downloads about 330 MB once)
 npm run build && npm run test:e2e   # drives the real app, writes screenshots to tests/.tmp/shots
 ```
 
 ## 4. Deployment strategy
 
-- **Packaging:** `npm run package` → electron-builder (`electron-builder.yml`) produces an NSIS installer (Windows), DMG (macOS, hardened runtime) and AppImage + deb (Linux). sharp's native binaries and tesseract.js are `asarUnpack`ed. Manifest plugins ship in `resources/plugins`. Optional bundled tools go in `resources/bin`.
+- **Packaging:** `npm run package` → electron-builder (`electron-builder.yml`) produces an NSIS installer (Windows), DMG (macOS, hardened runtime) and AppImage + deb (Linux). sharp's native binaries, tesseract.js and onnxruntime-node are `asarUnpack`ed; only the current platform's onnxruntime binaries are packaged, and the browser builds of transformers.js and onnxruntime are left out. The voice model is not bundled (326 MB); it downloads on first use, and offline machines can copy a `models` folder into the app's data folder. Manifest plugins ship in `resources/plugins`. Optional bundled tools go in `resources/bin`.
 - **External tools:** the installer can offer to install FFmpeg, LibreOffice and Ghostscript with the platform package manager (`winget`, Homebrew, apt). The app works without them and explains on the Formats page what each one adds.
 - **Signing and notarisation:** Authenticode (EV certificate, to avoid SmartScreen warnings) and Apple Developer ID + notarytool. Signing keys live in CI secrets or an HSM, never on dev machines.
 - **Updates:** electron-updater against a static release feed (GitHub Releases or S3 + CloudFront). Releases are staged 10 % → 50 % → 100 %, with crash-rate gating between stages.
@@ -111,6 +118,7 @@ What is already in place:
 - **Nothing heavy on the UI thread.** Encoding happens in child processes, the libvips thread pool and Tesseract's worker. Progress events are throttled to 10 Hz per job, and estimates are debounced.
 - **Streaming and bounded memory.** FFmpeg streams. libvips processes images in tiles, with a small operation cache (64 MB). Format detection reads only 64 KB. Process stdout/stderr retention is capped at 4 MB. Job logs are capped at 500 lines.
 - **Cheap failure.** Validation and the disk-space check happen before any encoding. Unsupported pairs are hidden from the picker, so they never fail mid-run. `skip` collisions short-circuit before work starts.
+- **Speech sized to the CPU.** The voice model gets half the logical cores (2–8 threads): on the 14-thread test machine, 7 threads ran 50 % faster than 14. One model instance serves all read-aloud jobs; running several in parallel only added contention.
 - **No redundant work.** The FFprobe result from `validate()` is reused by `convert()`. The tool locator caches lookups. The route planner prefers direct converters over multi-hop ones.
 
 Next steps, in priority order:

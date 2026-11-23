@@ -6,23 +6,43 @@ directories:
 files:
   - out/**/*
   - package.json
+  # Speech runtime: only the Node build of transformers.js and onnxruntime is used.
+  - '!node_modules/onnxruntime-web/**'
+  - '!node_modules/@huggingface/transformers/dist/*.map'
+  - '!node_modules/@huggingface/transformers/dist/transformers.{js,min.js,web.js,web.min.js}'
+  - '!node_modules/@huggingface/transformers/dist/ort-wasm*'
+  - '!node_modules/kokoro-js/dist/kokoro.web.js'
 asarUnpack:
   - node_modules/sharp/**/*
   - node_modules/@img/**/*
   - node_modules/tesseract.js*/**/*
+  - node_modules/onnxruntime-node/**/*
 extraResources:
   - from: plugins
     to: plugins
 win:
   target: [nsis]
   icon: resources/icon.png
+  # A files list with only exclusions would make electron-builder include everything.
+  files:
+    - out/**/*
+    - '!node_modules/onnxruntime-node/bin/napi-v3/{linux,darwin}/**'
+    - '!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**'
 mac:
   target: [dmg]
   category: public.app-category.productivity
+  # A files list with only exclusions would make electron-builder include everything.
+  files:
+    - out/**/*
+    - '!node_modules/onnxruntime-node/bin/napi-v3/{linux,win32}/**'
   hardenedRuntime: true
 linux:
   target: [AppImage, deb]
   category: Utility
+  # A files list with only exclusions would make electron-builder include everything.
+  files:
+    - out/**/*
+    - '!node_modules/onnxruntime-node/bin/napi-v3/{darwin,win32}/**'
 nsis:
   oneClick: false
   perMachine: false

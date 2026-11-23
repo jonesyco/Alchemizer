@@ -167,7 +167,7 @@ export async function loadPdfJs() {
   return import('pdfjs-dist/legacy/build/pdf.mjs');
 }
 
-export async function extractPdfText(path: string, signal?: AbortSignal, onPage?: (i: number, n: number) => void): Promise<{ text: string; pages: number }> {
+export async function extractPdfText(path: string, signal?: AbortSignal, onPage?: (i: number, n: number) => void, maxPages = Infinity): Promise<{ text: string; pages: number }> {
   const pdfjs = await loadPdfJs();
   const data = new Uint8Array(await readFile(path));
   // isEvalSupported:false closes the font-eval code path (CVE-2024-4367 class of bugs).
@@ -177,7 +177,7 @@ export async function extractPdfText(path: string, signal?: AbortSignal, onPage?
   });
   try {
     const parts: string[] = [];
-    for (let p = 1; p <= doc.numPages; p++) {
+    for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
       if (signal?.aborted) throw new ConversionError('CANCELLED', 'The job was cancelled.');
       const page = await doc.getPage(p);
       const content = await page.getTextContent();

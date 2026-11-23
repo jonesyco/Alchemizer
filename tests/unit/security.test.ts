@@ -55,6 +55,7 @@ describe('magic sniffing', () => {
     [b([0, 0, 0, 0x1c], 'ftypavif'), 'avif'],
     [b([0, 0, 0, 0x18], 'ftypheic'), 'heic'],
     [b([0, 0, 0, 0x20], 'ftypM4A '), 'm4a'],
+    [b([0, 0, 0, 0x20], 'ftypM4B '), 'm4b'],
     [b('fLaC', [0, 0, 0, 0]), 'flac'],
     [b('OggS', [0, 2], ' '.repeat(22), 'OpusHead'), 'opus'],
     [b('MThd', [0, 0, 0, 6]), 'midi'],
@@ -77,6 +78,11 @@ describe('magic sniffing', () => {
 
   it('keeps an audio extension on generic ISO brands as m4a', () => {
     expect(sniff(b([0, 0, 0, 0x20], 'ftypisom'), 'm4a')?.format).toBe('m4a');
+  });
+
+  it('treats .m4b files as audiobooks whatever their brand', () => {
+    expect(sniff(b([0, 0, 0, 0x20], 'ftypisom'), 'm4b')?.format).toBe('m4b');
+    expect(sniff(b([0, 0, 0, 0x20], 'ftypM4A '), 'm4b')?.format).toBe('m4b');
   });
 
   it('recognises MPEG-TS by repeated sync bytes', () => {

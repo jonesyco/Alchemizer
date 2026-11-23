@@ -1,6 +1,7 @@
 import { isAbsolute, normalize } from 'node:path';
 import type { ConversionOptions } from '../core/domain/conversion';
 import { ConversionError } from '../core/domain/errors';
+import { VOICE_IDS } from '../core/domain/speech';
 
 /**
  * Everything arriving over IPC is untrusted input. These helpers coerce it
@@ -50,6 +51,7 @@ export function conversionOptions(raw: unknown): ConversionOptions {
   const i = o.image ?? {};
   const d = o.document ?? {};
   const v = o.video ?? {};
+  const sp = o.speech ?? {};
   const crop = i.crop as Record<string, unknown> | undefined;
   const wm = i.watermark as Record<string, unknown> | undefined;
   const opts: ConversionOptions = {
@@ -104,6 +106,10 @@ export function conversionOptions(raw: unknown): ConversionOptions {
       pageSize: ['A4', 'Letter', 'Legal'].includes(d.pageSize as string) ? (d.pageSize as 'A4') : undefined,
       marginInches: num(d.marginInches, 0, 3, false),
       rasterDpi: num(d.rasterDpi, 36, 600),
+    },
+    speech: {
+      voice: typeof sp.voice === 'string' && VOICE_IDS.includes(sp.voice) ? sp.voice : undefined,
+      speed: num(sp.speed, 0.7, 1.4, false),
     },
   };
   return opts;

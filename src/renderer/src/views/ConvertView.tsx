@@ -4,7 +4,8 @@ import { addPaths, api, errorText, store, useStore, type FileEntry } from '../st
 import { ago, bytes, duration, formatName, shortName } from '../lib/format';
 import { Icon } from '../components/Icon';
 import { RouteStrip } from '../components/RouteStrip';
-import { AudioOptions, DocumentOptions, ImageOptions, VideoOptions } from '../components/OptionPanels';
+import { AudioOptions, DocumentOptions, ImageOptions, SpeechOptions, VideoOptions } from '../components/OptionPanels';
+import { speechSeconds } from '@core/domain/speech';
 
 const effectiveTarget = (f: FileEntry, batch: string | null) => f.target ?? (batch && f.availableOutputs.includes(batch) ? batch : undefined);
 
@@ -277,6 +278,7 @@ function Inspector() {
   const batchTarget = useStore((s) => s.batchTarget);
   const options = useStore((s) => s.options);
   const settings = useStore((s) => s.settings);
+  const caps = useStore((s) => s.caps);
   const [preview, setPreview] = useState<Preview | null>(null);
   const selected = files.find((f) => f.path === selectedPath);
   const target = selected ? effectiveTarget(selected, batchTarget) : batchTarget ?? undefined;
@@ -291,6 +293,10 @@ function Inspector() {
   }, [selected?.path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const categories = new Set(files.map((f) => f.category).filter(Boolean));
+  const categoryOf = (id?: string) => caps?.formats.find((f) => f.id === id)?.category;
+  // Documents headed for an audio format are read aloud; they need the voice settings.
+  const readingAloud = files.some((f) => f.category === 'document' && categoryOf(effectiveTarget(f, batchTarget)) === 'audio');
+  const words = preview?.metadata?.wordCount;
   const ready = files.filter((f) => !f.error && effectiveTarget(f, batchTarget));
   const total = ready.reduce((s, f) => s + (f.estimate ?? 0), 0);
 
@@ -347,6 +353,7 @@ function Inspector() {
               {preview?.metadata?.sampleRate && <MetaRow k="Audio" v={`${(preview.metadata.sampleRate / 1000).toFixed(1)} kHz, ${preview.metadata.channels === 1 ? 'mono' : `${preview.metadata.channels} ch`}, ${preview.metadata.codec ?? ''}`} />}
               {preview?.metadata?.hasVideo && <MetaRow k="Video" v={`${preview.metadata.videoCodec ?? ''} ${preview.metadata.width}×${preview.metadata.height}${preview.metadata.fps ? `, ${preview.metadata.fps} fps` : ''}`} />}
               {preview?.metadata?.hasAlpha !== undefined && <MetaRow k="Alpha" v={preview.metadata.hasAlpha ? 'Transparent' : 'Opaque'} />}
+              {words ? <MetaRow k="Length" v={`${preview?.metadata?.wordCountEstimated ? 'About ' : ''}${words.toLocaleString()} words, ${listenTime(speechSeconds(words, options.speech?.speed))} read aloud`} /> : null}
             </dl>
           </section>
           <section>
@@ -360,6 +367,12 @@ function Inspector() {
         </section>
       )}
 
+      {readingAloud && (
+        <section>
+          <h3>Reading voice</h3>
+          <SpeechOptions />
+        </section>
+      )}
       {categories.has('audio') && (
         <section>
           <h3>Audio settings</h3>
@@ -448,3 +461,10 @@ function PreviewBox({ preview }: { preview: Preview | null }) {
   return <div className="preview-box muted small">No preview for this type</div>;
 }
 
+/** "about 1 h 20 min" for read-aloud estimates. */
+function listenTime(sec: number): string {
+  const m = Math.max(1, Math.round(sec / 60));
+  if (m < 60) return `about ${m} min`;
+  const h = Math.floor(m / 60);
+  return `about ${h} h${m % 60 ? ` ${m % 60} min` : ''}`;
+}

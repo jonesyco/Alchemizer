@@ -1,7 +1,10 @@
-import type { ConversionOptions } from '@shared/ipc';
-import { store, useStore } from '../state/store';
+import { useEffect, useRef, useState } from 'react';
+import type { ConversionOptions, SpeechStatus } from '@shared/ipc';
+import { VOICES } from '@core/domain/speech';
+import { api, errorText, store, useStore } from '../state/store';
+import { Icon } from './Icon';
 
-type Opts = Required<Pick<ConversionOptions, 'audio' | 'image' | 'video' | 'document'>>;
+type Opts = Required<Pick<ConversionOptions, 'audio' | 'image' | 'video' | 'document' | 'speech'>>;
 
 function useOpts(): [Opts, <K extends keyof Opts>(k: K, patch: Partial<Opts[K]>) => void] {
   const options = useStore((s) => s.options) as Opts;
@@ -258,6 +261,93 @@ export function DocumentOptions() {
       <label className="check wide">
         <input type="checkbox" checked={doc.ocr !== false} onChange={(e) => set('document', { ocr: e.target.checked })} /> Use OCR when a PDF has no text layer
       </label>
+    </div>
+  );
+}
+
+const SPEEDS = [
+  { value: 0.85, label: 'Slower' },
+  { value: 1, label: 'Normal' },
+  { value: 1.15, label: 'Faster' },
+  { value: 1.3, label: 'Fastest' },
+];
+
+/** Voice, pace and a spoken sample, for documents being read aloud. */
+export function SpeechOptions() {
+  const [{ speech }, set] = useOpts();
+  const voice = speech.voice ?? 'af_heart';
+  const speed = speech.speed ?? 1;
+  const [status, setStatus] = useState<SpeechStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    void api.speechStatus().then(setStatus, () => undefined);
+    return () => audio.current?.pause();
+  }, []);
+
+  // While the first sample downloads the model, show how far along it is.
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => void api.speechStatus().then(setStatus, () => undefined), 500);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  const play = async () => {
+    audio.current?.pause();
+    setBusy(true);
+    try {
+      const url = await api.speechSample(voice, speed);
+      audio.current = new Audio(url);
+      await audio.current.play();
+    } catch (err) {
+      store.toast(errorText(err), 'error');
+    } finally {
+      setBusy(false);
+      void api.speechStatus().then(setStatus, () => undefined);
+    }
+  };
+
+  if (status && !status.available) return <p className="muted small">Read-aloud isn't available in this build.</p>;
+  const downloading = busy && status?.downloadProgress !== undefined;
+  return (
+    <div className="opt-grid">
+      <label className="field wide">
+        Voice
+        <select value={voice} onChange={(e) => set('speech', { voice: e.target.value })}>
+          {(['American', 'British'] as const).map((accent) => (
+            <optgroup key={accent} label={`${accent} English`}>
+              {VOICES.filter((v) => v.accent === accent).map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name} ({v.gender.toLowerCase()})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <div className="field wide">
+        Pace
+        <div className="seg" role="group" aria-label="Reading pace">
+          {SPEEDS.map((s) => (
+            <button key={s.value} aria-pressed={speed === s.value} onClick={() => set('speech', { speed: s.value })}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="wide row" style={{ alignItems: 'center' }}>
+        <button className="btn" onClick={play} disabled={busy}>
+          <Icon name="play" size={14} />
+          {downloading ? `Downloading voices… ${Math.round(status!.downloadProgress! * 100)}%` : busy ? 'Preparing…' : 'Play a sample'}
+        </button>
+      </div>
+      <p className="wide muted small" style={{ margin: 0 }}>
+        {status && !status.installed
+          ? `The voices download once (about ${Math.round(status.downloadBytes / 1e6)} MB) the first time you use them. After that, reading works offline. `
+          : ''}
+        English only. Chapters in the document become chapters in M4B and MP3 files.
+      </p>
     </div>
   );
 }

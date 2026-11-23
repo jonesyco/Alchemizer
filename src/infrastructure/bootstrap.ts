@@ -8,7 +8,7 @@ import { FormatRegistry } from '../core/application/format-registry';
 import { JobQueue } from '../core/application/job-queue';
 import { loadPluginModules, type PluginEnvironment, type PluginModule, type PluginStatus } from '../core/application/plugin-loader';
 import { PluginRegistry } from '../core/application/plugin-registry';
-import type { AppSettings, EventBus, FileSystemPort, FormatDetector, HistoryRepository, HtmlRenderer, Logger, MetadataProbe, OcrService, PdfRasterizer, ProcessRunner, ToolLocator } from '../core/application/ports';
+import type { AppSettings, EventBus, FileSystemPort, FormatDetector, HistoryRepository, HtmlRenderer, Logger, MetadataProbe, OcrService, PdfRasterizer, ProcessRunner, SpeechSynthesizer, ToolLocator } from '../core/application/ports';
 import type { DocumentToolkit } from '../core/application/commands';
 import { MagicFormatDetector } from './detection/magic-detector';
 import { CompositeMetadataProbe } from './detection/metadata-probe';
@@ -26,6 +26,7 @@ import { ffmpegAudioModule } from './plugins/ffmpeg/ffmpeg-audio.plugin';
 import { ffmpegImageModule } from './plugins/ffmpeg/ffmpeg-image.plugin';
 import { ffmpegVideoModule } from './plugins/ffmpeg/ffmpeg-video.plugin';
 import { sharpImageModule } from './plugins/image/sharp-image.plugin';
+import { speechModule } from './plugins/speech/speech.plugin';
 import { discoverManifestModules } from './plugins/manifest/manifest-plugin';
 import { NodeProcessRunner } from './process/node-process-runner';
 import { SystemToolLocator } from './tools/tool-locator';
@@ -46,6 +47,7 @@ export const T = {
   toolkit: token<DocumentToolkit>('DocumentToolkit'),
   ocr: token<OcrService | null>('OcrService'),
   rasterizer: token<PdfRasterizer | null>('PdfRasterizer'),
+  speech: token<SpeechSynthesizer | null>('SpeechSynthesizer'),
 };
 
 export interface BootstrapOptions {
@@ -58,6 +60,8 @@ export interface BootstrapOptions {
   bundledBinDir?: string;
   logger?: Logger;
   enableOcr?: boolean;
+  /** Text-to-speech engine; null disables read-aloud. */
+  speech?: SpeechSynthesizer | null;
 }
 
 export interface AppServices {
@@ -102,6 +106,7 @@ export async function bootstrap(opts: BootstrapOptions): Promise<AppServices> {
   if (opts.appRasterizer) rasterizers.push(opts.appRasterizer);
   c.value(T.rasterizer, rasterizers.length ? new FallbackRasterizer(rasterizers) : null);
   c.value(T.ocr, opts.enableOcr === false ? null : new TesseractOcr(join(opts.userDataDir, 'tessdata')));
+  c.value(T.speech, opts.speech ?? null);
 
   c.register(T.engine, (k) => new ConversionEngine(k.get(T.formats), k.get(T.plugins), k.get(T.detector), k.get(T.probe), k.get(T.fs), logger, { maxInputBytes: settings.maxInputBytes, diskSafetyMarginBytes: 50 * 1024 * 1024 }));
   c.register(T.queue, (k) => new JobQueue(k.get(T.bus), settings.concurrency));
@@ -115,9 +120,11 @@ export async function bootstrap(opts: BootstrapOptions): Promise<AppServices> {
     htmlRenderer: opts.htmlRenderer ?? null,
     rasterizer: c.get(T.rasterizer),
     ocr: c.get(T.ocr),
+    speech: c.get(T.speech),
+    cacheDir: join(opts.userDataDir, 'cache'),
     settings: () => history.getSettings(),
   };
-  const builtins: PluginModule[] = [ffmpegAudioModule, ffmpegVideoModule, ffmpegImageModule, sharpImageModule, builtinDocumentsModule, libreOfficeModule, pandocModule, imageMagickModule, fluidSynthModule];
+  const builtins: PluginModule[] = [ffmpegAudioModule, ffmpegVideoModule, ffmpegImageModule, sharpImageModule, builtinDocumentsModule, speechModule, libreOfficeModule, pandocModule, imageMagickModule, fluidSynthModule];
   const manifests = await discoverManifestModules(opts.pluginDirs, (m) => logger.log('warn', m));
   // Manifests may register new formats; load them before anything plans routes.
   const pluginStatus = await loadPluginModules([...builtins, ...manifests], env, c.get(T.plugins));

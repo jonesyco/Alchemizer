@@ -32,6 +32,7 @@ const methods = [
   'history', 'clearHistory', 'requeue',
   'favorites', 'saveFavorite', 'removeFavorite',
   'settings', 'saveSettings', 'openOutput', 'showInFolder',
+  'speechStatus', 'speechSample',
 ] as const;
 
 const api = Object.fromEntries(methods.map((m) => [m, invoke(m)])) as unknown as UcApi;

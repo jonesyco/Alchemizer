@@ -12,7 +12,7 @@ export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
     resolve: { alias },
-    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/main/index.ts') } } },
+    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/main/index.ts'), 'speech-worker': resolve(__dirname, 'src/infrastructure/speech/kokoro-worker.ts') } } },
   },
   preload: {
     plugins: [externalizeDepsPlugin()],

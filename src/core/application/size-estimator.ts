@@ -1,5 +1,6 @@
 import type { ConversionOptions, MediaMetadata } from '../domain/conversion';
 import type { FormatDescriptor } from '../domain/format';
+import { speechSeconds } from '../domain/speech';
 
 /**
  * Rough output-size estimates for the UI and the pre-flight disk-space check.
@@ -12,10 +13,17 @@ export function estimateOutputBytes(
   options: ConversionOptions,
 ): number | null {
   if (target.category === 'audio') {
-    const duration = meta?.durationSec;
+    // A document read aloud: duration follows the word count, the voice is mono 24 kHz.
+    const spoken = !meta?.durationSec && meta?.wordCount ? speechSeconds(meta.wordCount, options.speech?.speed) : undefined;
+    const duration = meta?.durationSec ?? spoken;
     if (!duration) return null;
-    const channels = options.audio?.channels ?? meta?.channels ?? 2;
-    const rate = options.audio?.sampleRate ?? meta?.sampleRate ?? 44100;
+    const channels = options.audio?.channels ?? meta?.channels ?? (spoken ? 1 : 2);
+    const rate = options.audio?.sampleRate ?? meta?.sampleRate ?? (spoken ? 24000 : 44100);
+    if (spoken && !options.audio?.bitrateKbps) {
+      const speechKbps: Record<string, number> = { mp3: 64, m4b: 64, m4a: 64, opus: 32, ogg: 64 };
+      const k = speechKbps[target.id];
+      if (k) return Math.round((k * 1000 * duration) / 8) + 4096;
+    }
     if (target.id === 'wav' || target.id === 'aiff') return Math.round(rate * channels * 2 * duration) + 1024;
     if (target.id === 'flac' || target.id === 'alac') return Math.round(rate * channels * 2 * duration * 0.6);
     const kbps = options.audio?.bitrateKbps ?? target.sizeHint ?? 192;

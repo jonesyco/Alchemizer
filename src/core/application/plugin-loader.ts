@@ -1,7 +1,7 @@
 import type { ConverterPlugin } from '../domain/plugin';
 import type { FormatRegistry } from './format-registry';
 import type { PluginRegistry } from './plugin-registry';
-import type { AppSettings, HtmlRenderer, Logger, OcrService, PdfRasterizer, ProcessRunner, ToolLocator } from './ports';
+import type { AppSettings, HtmlRenderer, Logger, OcrService, PdfRasterizer, ProcessRunner, SpeechSynthesizer, ToolLocator } from './ports';
 
 /** What a plugin module may use while it decides whether it can run here. */
 export interface PluginEnvironment {
@@ -12,6 +12,9 @@ export interface PluginEnvironment {
   readonly htmlRenderer: HtmlRenderer | null;
   readonly rasterizer: PdfRasterizer | null;
   readonly ocr: OcrService | null;
+  readonly speech: SpeechSynthesizer | null;
+  /** Writable directory for caches that survive restarts (resumable read-aloud jobs). */
+  readonly cacheDir: string;
   readonly settings: () => Promise<AppSettings>;
 }
 

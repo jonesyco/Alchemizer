@@ -20,6 +20,7 @@ await sharp({ create: { width: 1600, height: 1000, channels: 4, background: { r:
   .png()
   .toFile(join(dir, 'banner.png'));
 writeFileSync(join(dir, 'README notes.md'), '# Release notes\n\nThis build adds **batch conversion** and _OCR_.\n\n- Faster audio\n- New formats\n');
+writeFileSync(join(dir, 'Short story.md'), '# The Lighthouse\n\n## Evening\n\nThe keeper climbed the stairs as the sun went down. The lamp was cold.\n\n## Morning\n\nBy dawn the fog had lifted, and the boats came home.\n');
 writeFileSync(join(dir, 'inventory.csv'), 'sku,item,qty\nA-1,Widget,12\nB-7,Gadget,4\n');
 const doc = new Document({ sections: [{ children: [new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Quarterly report')] }), new Paragraph({ children: [new TextRun('Revenue grew '), new TextRun({ text: '12%', bold: true }), new TextRun(' over the previous quarter.')] })] }] });
 writeFileSync(join(dir, 'Quarterly report.docx'), await Packer.toBuffer(doc));

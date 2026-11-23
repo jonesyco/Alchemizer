@@ -25,6 +25,7 @@ const PROFILES: Record<string, EncoderProfile> = {
   flac: { encoder: 'flac', muxer: 'flac', lossless: true, artwork: true, extraArgs: ['-compression_level', '5'] },
   aac: { encoder: 'aac', muxer: 'adts', defaultBitrate: 192, artwork: false },
   m4a: { encoder: 'aac', muxer: 'ipod', defaultBitrate: 192, artwork: true, extraArgs: ['-movflags', '+faststart'] },
+  m4b: { encoder: 'aac', muxer: 'ipod', defaultBitrate: 64, artwork: true, extraArgs: ['-movflags', '+faststart'] },
   alac: { encoder: 'alac', muxer: 'ipod', lossless: true, artwork: true, extraArgs: ['-movflags', '+faststart'] },
   ogg: { encoder: 'libvorbis', muxer: 'ogg', defaultBitrate: 160, artwork: false },
   opus: { encoder: 'libopus', muxer: 'opus', defaultBitrate: 128, artwork: false, allowedSampleRates: [48000, 24000, 16000, 12000, 8000] },
@@ -33,7 +34,7 @@ const PROFILES: Record<string, EncoderProfile> = {
   amr: { encoder: 'libopencore_amrnb', muxer: 'amr', defaultBitrate: 12.2, artwork: false, allowedSampleRates: [8000], forceMono: true },
 };
 
-const INPUTS = ['mp3', 'wav', 'flac', 'aac', 'm4a', 'alac', 'ogg', 'opus', 'aiff', 'wma', 'amr',
+const INPUTS = ['mp3', 'wav', 'flac', 'aac', 'm4a', 'm4b', 'alac', 'ogg', 'opus', 'aiff', 'wma', 'amr',
   // Video containers: extracting the soundtrack is an audio conversion.
   'mp4', 'mkv', 'webm', 'mov', 'avi', 'wmv', 'flv', 'mpeg', 'ts', '3gp', 'ogv'];
 

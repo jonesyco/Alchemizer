@@ -56,6 +56,15 @@ export interface RouteHop {
   pluginName: string;
 }
 
+export interface SpeechStatus {
+  /** False when read-aloud is unavailable in this build. */
+  available: boolean;
+  /** True once the voice model is on disk. */
+  installed: boolean;
+  downloadBytes: number;
+  downloadProgress?: number;
+}
+
 export interface ConvertItem {
   path: string;
   to: FormatId;
@@ -100,6 +109,10 @@ export interface UcApi {
 
   settings(): Promise<AppSettings>;
   saveSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
+
+  speechStatus(): Promise<SpeechStatus>;
+  /** Speaks a short sample in the given voice; resolves to a playable URL. */
+  speechSample(voice: string, speed: number): Promise<string>;
 
   openOutput(path: string): Promise<void>;
   showInFolder(path: string): Promise<void>;

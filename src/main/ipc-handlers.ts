@@ -8,10 +8,18 @@ import { T, type AppServices } from '../infrastructure/bootstrap';
 import { channel, EVENT_CHANNEL, type Capabilities, type InspectedFile, type QueueState } from '../shared/ipc';
 import { conversionOptions, localPath, oneOf, pathList, str } from './ipc-validate';
 import type { PreviewService } from './preview';
+import { VOICE_IDS } from '../core/domain/speech';
+import { voiceSample } from '../infrastructure/speech/voice-sample';
 
 const MAX_FOLDER_FILES = 5000;
 
-export function registerIpc(services: AppServices, getWindow: () => BrowserWindow | null, preview: PreviewService): void {
+export interface IpcExtras {
+  /** Registers a local file for in-app playback and returns its ucmedia:// URL. */
+  mediaUrl: (path: string) => string;
+  sampleDir: string;
+}
+
+export function registerIpc(services: AppServices, getWindow: () => BrowserWindow | null, preview: PreviewService, extras: IpcExtras): void {
   const c = services.container;
   const engine = c.get(T.engine);
   const queue = c.get(T.queue);
@@ -201,6 +209,19 @@ export function registerIpc(services: AppServices, getWindow: () => BrowserWindo
     return fav;
   });
   handle('removeFavorite', (id) => history.removeFavorite(str(id, 'id', 64)));
+
+  const speech = c.get(T.speech);
+  const speechActive = () => services.pluginStatus.some((m) => m.moduleId === 'speech' && m.state === 'active');
+  handle('speechStatus', async () => {
+    if (!speech || !speechActive()) return { available: false, installed: false, downloadBytes: 0 };
+    return { available: true, ...(await speech.status()) };
+  });
+  handle('speechSample', async (voice, speed) => {
+    if (!speech || !speechActive()) throw new ConversionError('MISSING_TOOL', 'Read-aloud is not available.');
+    const v = oneOf(voice, VOICE_IDS, 'voice');
+    const file = await voiceSample(speech, v, Number(speed) || 1, extras.sampleDir);
+    return extras.mediaUrl(file);
+  });
 
   handle('settings', () => history.getSettings());
   handle('saveSettings', async (raw) => {

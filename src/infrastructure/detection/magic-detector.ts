@@ -48,7 +48,7 @@ export class MagicFormatDetector implements FormatDetector {
   }
 
   private sameFamily(a: string, b: string): boolean {
-    const families = [['m4a', 'alac', 'mp4'], ['tiff', 'raw'], ['ogg', 'opus', 'ogv'], ['mkv', 'webm'], ['wma', 'wmv'], ['txt', 'md', 'csv']];
+    const families = [['m4a', 'm4b', 'alac', 'mp4'], ['tiff', 'raw'], ['ogg', 'opus', 'ogv'], ['mkv', 'webm'], ['wma', 'wmv'], ['txt', 'md', 'csv']];
     return families.some((f) => f.includes(a) && f.includes(b));
   }
 }
@@ -95,11 +95,13 @@ export function sniff(b: Buffer, ext = ''): Sniff {
     if (/avif|avis/.test(brands)) return m('avif');
     if (/heic|heix|hevc|heim|heis|mif1|msf1/.test(brands)) return m('heic');
     if (/crx /.test(brands)) return m('raw');
-    if (/^M4[ABP] /.test(major)) return m('m4a');
+    if (major === 'M4B ' || (/^M4[AP] /.test(major) && ext === 'm4b')) return m('m4b');
+    if (/^M4[AP] /.test(major)) return m('m4a');
     if (major === 'qt  ') return m('mov');
     if (/^3g/.test(major)) return m('3gp');
     // Generic ISO brands (isom, mp42…) are used by audio-only files too; trust an audio extension.
-    if (['m4a', 'm4b', 'aac', 'alac'].includes(ext)) return m('m4a');
+    if (ext === 'm4b') return m('m4b');
+    if (['m4a', 'aac', 'alac'].includes(ext)) return m('m4a');
     return m('mp4');
   }
   // Old QuickTime files start with an atom other than ftyp.

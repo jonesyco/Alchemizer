@@ -36,6 +36,10 @@ export interface MediaMetadata {
   hasVideo?: boolean;
   videoCodec?: string;
   fps?: number;
+  /** Words of readable text (documents); drives read-aloud estimates. */
+  wordCount?: number;
+  /** True when wordCount was extrapolated from a sample of pages. */
+  wordCountEstimated?: boolean;
   tags?: Record<string, string>;
 }
 
@@ -118,6 +122,13 @@ export interface DocumentOptions {
   rasterDpi?: number;
 }
 
+export interface SpeechOptions {
+  /** Kokoro voice id, e.g. "af_heart". */
+  voice?: string;
+  /** 0.7–1.4; 1 is natural pace. */
+  speed?: number;
+}
+
 export type CollisionPolicy = 'rename' | 'overwrite' | 'skip';
 
 export interface ConversionOptions {
@@ -125,6 +136,7 @@ export interface ConversionOptions {
   image?: ImageOptions;
   video?: VideoOptions;
   document?: DocumentOptions;
+  speech?: SpeechOptions;
   collision?: CollisionPolicy;
 }
 

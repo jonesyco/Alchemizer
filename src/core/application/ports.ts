@@ -100,6 +100,35 @@ export interface OcrService {
   recognize(images: readonly string[], language: string, opts: { pdfOut?: string; signal?: AbortSignal; onProgress?: (f: number) => void }): Promise<string>;
 }
 
+export interface SpeechModelStatus {
+  /** True when the voice model is already on disk (no download needed). */
+  installed: boolean;
+  /** Size of the one-time download, for the UI. */
+  downloadBytes: number;
+  /** 0–1 while the model is downloading. */
+  downloadProgress?: number;
+}
+
+export interface SynthesizeOptions {
+  voice: string;
+  speed: number;
+  signal?: AbortSignal;
+  /** Fraction of the one-time model download, when one is in progress. */
+  onDownload?: (fraction: number) => void;
+}
+
+/**
+ * Text-to-speech engine. Takes one chunk of text (a sentence or two) and
+ * returns mono float samples at `sampleRate`. Implementations run the model
+ * out of process so a long book never stalls the app.
+ */
+export interface SpeechSynthesizer {
+  readonly sampleRate: number;
+  status(): Promise<SpeechModelStatus>;
+  synthesize(text: string, opts: SynthesizeOptions): Promise<Float32Array>;
+  dispose(): Promise<void>;
+}
+
 export interface Favorite {
   id: string;
   label: string;

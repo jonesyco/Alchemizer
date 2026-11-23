@@ -1,7 +1,7 @@
 {
   "name": "universal-converter",
   "productName": "Universal Converter",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Cross-platform audio, image and document conversion suite",
   "main": "out/main/index.js",
   "private": true,
@@ -16,14 +16,16 @@
     "test:e2e": "node tests/e2e/make-fixtures.mjs tests/.tmp/fixtures && node tests/e2e/app.e2e.mjs tests/.tmp/fixtures tests/.tmp/shots"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "docx": "^9.16.0",
     "jszip": "3.10",
+    "kokoro-js": "^1.2.1",
     "mammoth": "1.8",
     "marked": "^14.1.4",
     "node-html-parser": "^6.1.13",
     "pdf-lib": "1.17",
     "pdfjs-dist": "4.10",
-    "sharp": "^0.33.5",
+    "sharp": "^0.34.5",
     "tesseract.js": "^5.1.1",
     "turndown": "7.2",
     "xlsx": "^0.18.5"
@@ -47,8 +49,10 @@
   "allowScripts": {
     "electron@33.4.11": true,
     "esbuild@0.21.5": true,
-    "sharp@0.33.5": true,
-    "tesseract.js": false
+    "tesseract.js": false,
+    "sharp@0.34.5": true,
+    "onnxruntime-node": false,
+    "protobufjs": false
   },
   "engines": {
     "node": ">=20"
