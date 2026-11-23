@@ -4,7 +4,7 @@ import { BrowserWindow, session } from 'electron';
 import type { PdfRasterizer } from '../core/application/ports';
 import { ConversionError } from '../core/domain/errors';
 
-const PARTITION = 'uc-raster';
+const PARTITION = 'alchemizer-raster';
 
 /**
  * Renders PDF pages to PNG with pdf.js in a hidden, sandboxed, offline window.

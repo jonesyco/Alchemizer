@@ -31,7 +31,7 @@ export function Icon({ name, size = 18, label }: { name: IconName; size?: number
 /** App mark: two stations joined by a line. */
 export function Mark() {
   return (
-    <svg className="rail-mark" viewBox="0 0 36 36" aria-label="Universal Converter">
+    <svg className="rail-mark" viewBox="0 0 36 36" aria-label="Alchemizer">
       <rect width="36" height="36" rx="9" fill="var(--accent)" />
       <path d="M9 23 L18 13 L27 23" stroke="var(--accent-ink)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="9" cy="23" r="3.5" fill="var(--accent)" stroke="var(--accent-ink)" strokeWidth="2.4" />

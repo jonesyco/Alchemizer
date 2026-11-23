@@ -2,6 +2,15 @@
 
 ## 0.3.0 (2026-11-22)
 
+### Renamed to Alchemizer
+
+Universal Converter is now **Alchemizer**, and the repository moved to [jonesyco/alchemizer](https://github.com/jonesyco/alchemizer) (old links redirect).
+
+- Your settings, history and downloaded voice model move to the new data folder automatically the first time Alchemizer starts.
+- Alchemizer installs as a new app. Uninstall Universal Converter from **Settings → Apps** afterwards; your converted files are not touched.
+- New conversions still go to the output folder chosen in Settings. On a fresh install the default is `Documents\Alchemizer`.
+- Test and tool environment variables now start with `ALCHEMIZER_` instead of `UC_` (for example `ALCHEMIZER_TEST_TTS`, `ALCHEMIZER_TOOL_FFMPEG`).
+
 ### Read aloud
 
 Turn documents into audiobooks read by a natural English voice.
@@ -42,4 +51,4 @@ Reading runs at about twice real time on a laptop CPU, so a 10-hour book takes a
 
 ## 0.1.0 (2026-11-22)
 
-- First version: batch conversion of audio, images and documents, multi-step routes, OCR, PDF tools and JSON plugins.
+- First version, as Universal Converter: batch conversion of audio, images and documents, multi-step routes, OCR, PDF tools and JSON plugins.

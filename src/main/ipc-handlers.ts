@@ -14,7 +14,7 @@ import { voiceSample } from '../infrastructure/speech/voice-sample';
 const MAX_FOLDER_FILES = 5000;
 
 export interface IpcExtras {
-  /** Registers a local file for in-app playback and returns its ucmedia:// URL. */
+  /** Registers a local file for in-app playback and returns its alchemizer-media:// URL. */
   mediaUrl: (path: string) => string;
   sampleDir: string;
 }

@@ -31,7 +31,7 @@ const videoPlugin = () => app.container.get(T.plugins).list().find((p) => p.id =
 const can = (fmt: string) => !!videoPlugin()?.supportedOutputs.includes(fmt);
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'uc-video-'));
+  dir = await mkdtemp(join(tmpdir(), 'alchemizer-video-'));
   out = join(dir, 'out');
   app = await bootstrap({ userDataDir: join(dir, 'data'), pluginDirs: [], enableOcr: false, logger: { log: () => {} } });
   const ffmpeg = await app.container.get(T.tools).find('ffmpeg');

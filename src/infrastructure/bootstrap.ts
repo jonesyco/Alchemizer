@@ -72,7 +72,7 @@ export interface AppServices {
 
 export function defaultSettings(): AppSettings {
   return {
-    outputDir: join(homedir(), 'Documents', 'Universal Converter'),
+    outputDir: join(homedir(), 'Documents', 'Alchemizer'),
     concurrency: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))),
     collision: 'rename',
     maxInputBytes: 20 * 1024 ** 3,

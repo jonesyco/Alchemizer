@@ -65,7 +65,7 @@ jobs:
       - name: Publish release
         if: steps.version.outputs.exists == 'false'
         run: |
-          INSTALLER="release/Universal Converter-Setup-${{ steps.version.outputs.version }}.exe"
+          INSTALLER="release/Alchemizer-Setup-${{ steps.version.outputs.version }}.exe"
           test -f "$INSTALLER"
           # Use this version's section of CHANGELOG.md as the release notes;
           # fall back to GitHub's generated notes if there isn't one.
@@ -81,5 +81,5 @@ jobs:
             "$INSTALLER" \
             "$INSTALLER.blockmap" \
             --target "${{ github.sha }}" \
-            --title "Universal Converter ${{ steps.version.outputs.version }}" \
+            --title "Alchemizer ${{ steps.version.outputs.version }}" \
             "${NOTES[@]}"

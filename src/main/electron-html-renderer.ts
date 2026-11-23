@@ -5,7 +5,7 @@ import { BrowserWindow, session } from 'electron';
 import type { HtmlRenderer, HtmlToPdfOptions } from '../core/application/ports';
 import { ConversionError } from '../core/domain/errors';
 
-const PARTITION = 'uc-render';
+const PARTITION = 'alchemizer-render';
 
 /**
  * HTML → PDF with Chromium's print pipeline. The document is untrusted, so:

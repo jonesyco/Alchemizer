@@ -1,4 +1,4 @@
-# Universal Converter: Roadmaps, testing, deployment, performance
+# Alchemizer: Roadmaps, testing, deployment, performance
 
 Companion to [architecture.md](architecture.md).
 
@@ -67,7 +67,7 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 - Optional OS-level sandboxing of external tools: AppContainer/Job Objects on Windows, `sandbox-exec` profiles on macOS, bubblewrap/seccomp on Linux. This would restrict tools to reading the input and writing the temp dir.
 - True suspend/resume for long encodes (Job Object suspend on Windows, SIGSTOP/SIGCONT on POSIX), keeping restart as the fallback.
 - Streaming PDF operations (qpdf or PDFium bindings) for multi-GB PDFs. PDFium-based rasteriser behind the `PdfRasterizer` port.
-- Watch folders (auto-convert anything dropped into a folder) and CLI mode reusing the same engine (`uconvert in.docx --to pdf`).
+- Watch folders (auto-convert anything dropped into a folder) and CLI mode reusing the same engine (`alchemizer in.docx --to pdf`).
 
 ### 2.3 Phase 3: Breadth
 - Read aloud: more languages (Kokoro's Python voices for Spanish, French, Japanese and others, or Piper voices), a pronunciation dictionary for names and jargon, one file per chapter, cover art from EPUB/DOCX in M4B files, GPU inference once DirectML or WebGPU handle the model's ConvTranspose layers.
@@ -82,8 +82,8 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 |---|---|---|---|
 | **Unit** | Route planning, queue state machine and concurrency, engine pipeline with fakes (cancellation, cleanup, collisions, traversal), path sanitisation, manifest validation, magic sniffing, page ranges, ICO and RTF encoders | Vitest | `tests/unit` |
 | **Integration** | Real conversions through `bootstrap()`, so the wiring is the same as the app: 10 audio encoders, tags/art/resample/normalise, image transforms and formats, multi-hop document routes, round trips (MD→DOCX→MD, MD→EPUB→TXT, HTML→RTF→TXT, CSV→XLSX→CSV), PDF merge/split/compress/extract, corrupt-input handling | Vitest + FFmpeg + sharp | `tests/integration` |
-| **OCR** | tesseract.js recognises text and writes a searchable PDF | Vitest, opt-in (`UC_TEST_OCR=1`) | `tests/integration/ocr.test.ts` |
-| **Read aloud** | Script building and clean-up (unit); the worker protocol, crashes, cancellation, idle shutdown, every input format, chapters, pace, resume and skipped passages through a stand-in worker that "speaks" tones (integration, runs in CI); the real Kokoro model end to end (opt-in, `UC_TEST_TTS=1`) | Vitest + FFmpeg | `tests/unit/speech-script.test.ts`, `tests/integration/speech.test.ts` |
+| **OCR** | tesseract.js recognises text and writes a searchable PDF | Vitest, opt-in (`ALCHEMIZER_TEST_OCR=1`) | `tests/integration/ocr.test.ts` |
+| **Read aloud** | Script building and clean-up (unit); the worker protocol, crashes, cancellation, idle shutdown, every input format, chapters, pace, resume and skipped passages through a stand-in worker that "speaks" tones (integration, runs in CI); the real Kokoro model end to end (opt-in, `ALCHEMIZER_TEST_TTS=1`) | Vitest + FFmpeg | `tests/unit/speech-script.test.ts`, `tests/integration/speech.test.ts` |
 | **End-to-end** | Launch the built Electron app, add a mixed batch, convert, inspect jobs, screenshot every view in light and dark | Playwright `_electron` | `tests/e2e` |
 
 Principles:
@@ -97,8 +97,8 @@ Run them:
 
 ```bash
 npm test                      # unit + integration (≈10 s)
-UC_TEST_OCR=1 npm test        # + OCR (downloads language data once)
-UC_TEST_TTS=1 npm test        # + the real voice model (downloads about 330 MB once)
+ALCHEMIZER_TEST_OCR=1 npm test        # + OCR (downloads language data once)
+ALCHEMIZER_TEST_TTS=1 npm test        # + the real voice model (downloads about 330 MB once)
 npm run build && npm run test:e2e   # drives the real app, writes screenshots to tests/.tmp/shots
 ```
 

@@ -29,7 +29,7 @@ export interface Preview {
   kind: 'image' | 'audio' | 'video' | 'text' | 'pdf' | 'none';
   /** data: URL thumbnail (images, album art). */
   thumbnail?: string;
-  /** ucmedia:// URL for in-app playback (audio, and video Chromium can decode). */
+  /** alchemizer-media:// URL for in-app playback (audio, and video Chromium can decode). */
   mediaUrl?: string;
   text?: string;
   metadata?: MediaMetadata;
@@ -70,7 +70,7 @@ export interface ConvertItem {
   to: FormatId;
 }
 
-export interface UcApi {
+export interface AlchemizerApi {
   capabilities(): Promise<Capabilities>;
   inspect(paths: string[]): Promise<InspectedFile[]>;
   preview(path: string): Promise<Preview>;
@@ -121,5 +121,5 @@ export interface UcApi {
 }
 
 /** Channel names: one per method, prefixed. */
-export const channel = (method: string) => `uc:${method}`;
-export const EVENT_CHANNEL = 'uc:event';
+export const channel = (method: string) => `alchemizer:${method}`;
+export const EVENT_CHANNEL = 'alchemizer:event';

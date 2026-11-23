@@ -56,7 +56,7 @@ export class PreviewService {
   private async frame(path: string, duration: number | undefined): Promise<string | undefined> {
     const ffmpeg = await this.tools.find('ffmpeg');
     if (!ffmpeg) return undefined;
-    const dir = await mkdtemp(join(tmpdir(), 'uc-frame-'));
+    const dir = await mkdtemp(join(tmpdir(), 'alchemizer-frame-'));
     try {
       const out = join(dir, 'frame.png');
       const at = Math.min((duration ?? 0) * 0.1, 10).toFixed(2);
@@ -74,7 +74,7 @@ export class PreviewService {
   private async coverArt(path: string): Promise<string | undefined> {
     const ffmpeg = await this.tools.find('ffmpeg');
     if (!ffmpeg) return undefined;
-    const dir = await mkdtemp(join(tmpdir(), 'uc-art-'));
+    const dir = await mkdtemp(join(tmpdir(), 'alchemizer-art-'));
     try {
       const out = join(dir, 'cover.png');
       const r = await this.runner.run(ffmpeg, ['-v', 'error', '-y', '-i', path, '-an', '-map', '0:v:0', '-frames:v', '1', out], { timeoutMs: 20_000 });

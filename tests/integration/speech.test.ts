@@ -79,7 +79,7 @@ Everyone went home. Nobody was surprised.
 `;
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'uc-speech-'));
+  dir = await mkdtemp(join(tmpdir(), 'alchemizer-speech-'));
   out = join(dir, 'out');
   counting = new Counting(fake());
   app = await bootstrap({ userDataDir: join(dir, 'data'), pluginDirs: [], enableOcr: false, speech: counting, logger: { log: () => {} } });
@@ -261,10 +261,10 @@ describe.runIf(!!process.env['PATH'])('read aloud', () => {
   });
 });
 
-// Real model: opt-in (downloads about 330 MB once). UC_TEST_TTS=1 npm test
-describe.runIf(process.env['UC_TEST_TTS'] === '1')('Kokoro voice (real model)', () => {
+// Real model: opt-in (downloads about 330 MB once). ALCHEMIZER_TEST_TTS=1 npm test
+describe.runIf(process.env['ALCHEMIZER_TEST_TTS'] === '1')('Kokoro voice (real model)', () => {
   const worker = resolve(__dirname, '../../src/infrastructure/speech/kokoro-worker.ts');
-  const cache = process.env['UC_TTS_CACHE'] ?? resolve(__dirname, '../.tmp/models');
+  const cache = process.env['ALCHEMIZER_TTS_CACHE'] ?? resolve(__dirname, '../.tmp/models');
 
   it('speaks a sentence', async () => {
     expect(existsSync(worker)).toBe(true);

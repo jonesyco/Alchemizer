@@ -57,7 +57,7 @@ export const extDetector: FormatDetector = {
 export const noProbe: MetadataProbe = { probe: async () => ({}) };
 
 export async function tempWorkspace(): Promise<{ dir: string; fs: FileSystemPort; cleanup: () => Promise<void> }> {
-  const dir = await mkdtemp(join(tmpdir(), 'uc-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'alchemizer-test-'));
   const fs = new NodeFileSystem(join(dir, '.tmp'));
   return { dir, fs, cleanup: () => rm(dir, { recursive: true, force: true }) };
 }

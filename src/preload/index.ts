@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
-import { channel, EVENT_CHANNEL, type DomainEvent, type UcApi } from '../shared/ipc';
+import { channel, EVENT_CHANNEL, type DomainEvent, type AlchemizerApi } from '../shared/ipc';
 
 /**
  * The only bridge between the UI and the system. Each method is a fixed IPC
@@ -35,7 +35,7 @@ const methods = [
   'speechStatus', 'speechSample',
 ] as const;
 
-const api = Object.fromEntries(methods.map((m) => [m, invoke(m)])) as unknown as UcApi;
+const api = Object.fromEntries(methods.map((m) => [m, invoke(m)])) as unknown as AlchemizerApi;
 api.pathForFile = (file: File) => webUtils.getPathForFile(file);
 api.onEvent = (cb: (e: DomainEvent) => void) => {
   const listener = (_: IpcRendererEvent, e: DomainEvent) => cb(e);
@@ -43,4 +43,4 @@ api.onEvent = (cb: (e: DomainEvent) => void) => {
   return () => ipcRenderer.removeListener(EVENT_CHANNEL, listener);
 };
 
-contextBridge.exposeInMainWorld('uc', api);
+contextBridge.exposeInMainWorld('alchemizer', api);

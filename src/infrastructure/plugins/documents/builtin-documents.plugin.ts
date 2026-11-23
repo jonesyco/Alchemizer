@@ -278,7 +278,7 @@ export class ImagesToPdfPlugin implements ConverterPlugin {
     const img = req.input.format === 'jpg' ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
     const page = pdf.addPage([img.width, img.height]);
     page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
-    pdf.setProducer('Universal Converter');
+    pdf.setProducer('Alchemizer');
     await writeFile(req.outputPath, await pdf.save({ useObjectStreams: true }));
     return { outputs: [req.outputPath], warnings: [] };
   }

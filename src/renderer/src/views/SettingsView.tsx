@@ -87,7 +87,7 @@ export function SettingsView() {
         </div>
 
         <p className="muted small">
-          Universal Converter {caps?.version} on {caps?.platform}.
+          Alchemizer {caps?.version} on {caps?.platform}.
         </p>
       </div>
     </div>

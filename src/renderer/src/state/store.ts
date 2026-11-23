@@ -102,7 +102,7 @@ export function useStore<T>(select: (s: State) => T): T {
   return useSyncExternalStore(store.subscribe, () => select(store.get()));
 }
 
-export const api = window.uc;
+export const api = window.alchemizer;
 
 /** Errors from main carry {code, message}; show the message, keep the code for logs. */
 export function errorText(err: unknown): string {

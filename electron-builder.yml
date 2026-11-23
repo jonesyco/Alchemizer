@@ -1,5 +1,5 @@
-appId: com.universalconverter.app
-productName: Universal Converter
+appId: com.jonesyco.alchemizer
+productName: Alchemizer
 directories:
   output: release
   buildResources: resources
@@ -49,7 +49,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Universal Converter
+  shortcutName: Alchemizer
   artifactName: ${productName}-Setup-${version}.${ext}
-  uninstallDisplayName: Universal Converter
+  uninstallDisplayName: Alchemizer
   deleteAppDataOnUninstall: false

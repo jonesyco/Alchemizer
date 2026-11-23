@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="resources/icon.png" width="96" alt="Universal Converter icon">
+<img src="resources/icon.png" width="96" alt="Alchemizer icon">
 
-# Universal Converter
+# Alchemizer
 
 **Convert audio, video, images and documents in one desktop app, and have documents read aloud.**
 
-[![CI](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml)
-[![Release](https://github.com/jonesyco/universal-converter/actions/workflows/release.yml/badge.svg)](https://github.com/jonesyco/universal-converter/releases/latest)
+[![CI](https://github.com/jonesyco/alchemizer/actions/workflows/ci.yml/badge.svg)](https://github.com/jonesyco/alchemizer/actions/workflows/ci.yml)
+[![Release](https://github.com/jonesyco/alchemizer/actions/workflows/release.yml/badge.svg)](https://github.com/jonesyco/alchemizer/releases/latest)
 ![Version](https://img.shields.io/badge/version-0.3.0-2b59c3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b6575)
 ![Formats](https://img.shields.io/badge/formats-49-0e8c7f)
@@ -23,11 +23,13 @@
 
 </div>
 
-Drop in files or whole folders. Universal Converter detects each file's real type from its contents and offers every format it can become. When no converter handles a pair directly, it chains two or three together (for example DOCX → HTML → PDF) and shows that route before you start.
+Drop in files or whole folders. Alchemizer detects each file's real type from its contents and offers every format it can become. When no converter handles a pair directly, it chains two or three together (for example DOCX → HTML → PDF) and shows that route before you start.
 
 ![Batch view](docs/images/batch.png)
 
 ## What's new in 0.3.0
+
+**New name.** Universal Converter is now Alchemizer. Settings, history and the voice model carry over automatically.
 
 **Read aloud.** Turn a document into an audiobook read by a natural English voice. Pick one of 23 voices, play a sample, and get an M4B or MP3 with a chapter for each heading. Everything runs on your computer. See the [changelog](CHANGELOG.md) for the full release notes.
 
@@ -56,7 +58,7 @@ The **Formats** page in the app shows what is active on your machine and what ea
 
 ## Install
 
-Download `Universal Converter-Setup-<version>.exe` from the [latest release](https://github.com/jonesyco/universal-converter/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen will ask you to confirm (**More info → Run anyway**).
+Download `Alchemizer-Setup-<version>.exe` from the [latest release](https://github.com/jonesyco/alchemizer/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen will ask you to confirm (**More info → Run anyway**).
 
 For audio and video conversion, install FFmpeg and make sure it is on your `PATH`:
 
@@ -79,12 +81,12 @@ npm run package          # installer → release/
 
 ```bash
 npm test                         # unit + integration: real FFmpeg, sharp and document conversions
-UC_TEST_OCR=1 npm test           # also OCR (downloads English language data once)
-UC_TEST_TTS=1 npm test           # also the real voice model (downloads about 330 MB once to tests/.tmp/models)
+ALCHEMIZER_TEST_OCR=1 npm test           # also OCR (downloads English language data once)
+ALCHEMIZER_TEST_TTS=1 npm test           # also the real voice model (downloads about 330 MB once to tests/.tmp/models)
 npm run build && npm run test:e2e  # drives the built app with Playwright and saves screenshots
 ```
 
-To test the packaged app instead of the dev build, set `UC_APP_EXE` to the path of the built executable.
+To test the packaged app instead of the dev build, set `ALCHEMIZER_APP_EXE` to the path of the built executable.
 
 ## Add a format with a JSON plugin
 

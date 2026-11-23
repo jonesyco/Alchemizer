@@ -58,7 +58,7 @@ export class PdfToolkit implements DocumentToolkit {
       ctx.log('info', `Added ${pages.length} page(s) from ${posix.basename(path.replace(/\\/g, '/'))}`);
       ctx.progress((i + 1) / (inputs.length + 1), 'merging');
     }
-    out.setProducer('Universal Converter');
+    out.setProducer('Alchemizer');
     await writeFile(outputPath, await out.save({ useObjectStreams: true }));
   }
 

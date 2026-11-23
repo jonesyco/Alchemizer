@@ -7,20 +7,20 @@ import { join, resolve } from 'node:path';
 
 const [fixtures, shots] = process.argv.slice(2).map((p) => resolve(p));
 mkdirSync(shots, { recursive: true });
-const userData = mkdtempSync(join(tmpdir(), 'uc-e2e-'));
+const userData = mkdtempSync(join(tmpdir(), 'alchemizer-e2e-'));
 const outDir = join(userData, 'out');
-// UC_APP_EXE=path/to/packaged.exe tests the installed/packaged app instead of the dev build.
-const exe = process.env.UC_APP_EXE;
-// Reuse a downloaded voice model when there is one (UC_TEST_TTS runs leave it in tests/.tmp/models).
+// ALCHEMIZER_APP_EXE=path/to/packaged.exe tests the installed/packaged app instead of the dev build.
+const exe = process.env.ALCHEMIZER_APP_EXE;
+// Reuse a downloaded voice model when there is one (ALCHEMIZER_TEST_TTS runs leave it in tests/.tmp/models).
 const models = resolve('tests/.tmp/models');
-const app = await electron.launch({ ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, UC_E2E: '1', UC_USER_DATA: userData, UC_SPEECH_MODELS: models } });
+const app = await electron.launch({ ...(exe ? { executablePath: exe, args: [] } : { args: ['.'] }), env: { ...process.env, ALCHEMIZER_E2E: '1', ALCHEMIZER_USER_DATA: userData, ALCHEMIZER_SPEECH_MODELS: models } });
 const page = await app.firstWindow();
 const logs = [];
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
 page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
 await page.setViewportSize({ width: 1320, height: 820 });
 await page.waitForSelector('text=Drop files or folders here', { timeout: 30000 });
-await page.evaluate((dir) => window.uc.saveSettings({ outputDir: dir }).then((s) => window.__ucTest.store.set({ settings: s })), outDir);
+await page.evaluate((dir) => window.alchemizer.saveSettings({ outputDir: dir }).then((s) => window.__ucTest.store.set({ settings: s })), outDir);
 await page.screenshot({ path: join(shots, '1-dashboard.png') });
 
 const files = readdirSync(fixtures).map((f) => join(fixtures, f));

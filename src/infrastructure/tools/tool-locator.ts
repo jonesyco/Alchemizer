@@ -32,7 +32,7 @@ const TOOLS: Record<ToolName, { names: string[]; paths: string[]; globs?: { dir:
 };
 
 /**
- * Finds external tools. Order: explicit override (UC_TOOL_<NAME> env var or
+ * Finds external tools. Order: explicit override (ALCHEMIZER_TOOL_<NAME> env var or
  * a bundled binary dir) → PATH → well-known install locations.
  * Results are cached for the session.
  */
@@ -62,7 +62,7 @@ export class SystemToolLocator implements ToolLocator {
   }
 
   private async locate(tool: ToolName): Promise<string | null> {
-    const override = process.env[`UC_TOOL_${tool.toUpperCase()}`];
+    const override = process.env[`ALCHEMIZER_TOOL_${tool.toUpperCase()}`];
     if (override && (await isExecutable(override))) return override;
     const spec = TOOLS[tool];
     if (this.bundledBinDir) {

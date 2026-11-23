@@ -1,4 +1,4 @@
-# Universal Converter: Architecture
+# Alchemizer: Architecture
 
 This document describes how the app is built and why. It covers the layers, the domain model, the conversion engine, the plugin framework, persistence, security and the UI. Status, roadmaps, testing, deployment and performance are in [roadmap.md](roadmap.md).
 
@@ -17,7 +17,7 @@ flowchart LR
   end
 
   subgraph Preload["Preload (contextBridge)"]
-    API["window.uc<br/>fixed method list"]
+    API["window.alchemizer<br/>fixed method list"]
   end
 
   subgraph Main["Main process (Node)"]
@@ -97,7 +97,7 @@ flowchart TB
 ## 3. Project structure
 
 ```
-uConvert/
+alchemizer/
 ├─ src/
 │  ├─ core/                         ← no Electron, no tools; unit-testable
 │  │  ├─ domain/

@@ -80,7 +80,7 @@ export class NodeFileSystem implements FileSystemPort {
 
   async canWrite(dir: string): Promise<boolean> {
     // access(W_OK) lies on Windows for directories; actually try it.
-    const probe = join(dir, `.uc-write-${randomBytes(6).toString('hex')}`);
+    const probe = join(dir, `.alchemizer-write-${randomBytes(6).toString('hex')}`);
     try {
       const h = await open(probe, 'wx');
       await h.close();

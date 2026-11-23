@@ -329,7 +329,7 @@ export async function htmlToDocx(html: string, fallbackTitle: string): Promise<{
   await blocks(body, children);
   const doc = new Document({
     title: titleOf(html, fallbackTitle),
-    creator: 'Universal Converter',
+    creator: 'Alchemizer',
     numbering: {
       config: [
         {

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, renameSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { extname, join } from 'node:path';
@@ -23,7 +23,7 @@ let speech: KokoroSynthesizer | null = null;
  */
 function utilitySpawner(script: string): SpawnWorker {
   return () => {
-    const child = utilityProcess.fork(script, [], { serviceName: 'Universal Converter speech', stdio: 'ignore' });
+    const child = utilityProcess.fork(script, [], { serviceName: 'Alchemizer speech', stdio: 'ignore' });
     return {
       send: (m) => child.postMessage(m),
       onMessage: (cb) => void child.on('message', (m: FromWorker) => cb(m)),
@@ -35,11 +35,32 @@ function utilitySpawner(script: string): SpawnWorker {
 
 // Audio previews stream through an opaque token, never a raw path from the renderer.
 const mediaTokens = new Map<string, string>();
-protocol.registerSchemesAsPrivileged([{ scheme: 'ucmedia', privileges: { stream: true, supportFetchAPI: true, secure: true, standard: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'alchemizer-media', privileges: { stream: true, supportFetchAPI: true, secure: true, standard: true } }]);
 
 // Must run before requestSingleInstanceLock: the lock is keyed on the userData path, so a
 // test instance with its own data folder doesn't collide with an installed copy that's running.
-if (process.env['UC_USER_DATA']) app.setPath('userData', process.env['UC_USER_DATA']);
+if (process.env['ALCHEMIZER_USER_DATA']) app.setPath('userData', process.env['ALCHEMIZER_USER_DATA']);
+else migrateLegacyUserData();
+
+/**
+ * The app was called Universal Converter before 0.3.0. Its data folder (settings,
+ * history, OCR data and the voice model) moves over the first time Alchemizer runs.
+ */
+function migrateLegacyUserData(): void {
+  const current = app.getPath('userData');
+  const legacy = join(app.getPath('appData'), 'Universal Converter');
+  if (existsSync(current) || !existsSync(legacy)) return;
+  try {
+    renameSync(legacy, current);
+  } catch {
+    // The old app may still be running and holding files open: copy instead.
+    try {
+      cpSync(legacy, current, { recursive: true });
+    } catch {
+      /* start fresh rather than fail to launch */
+    }
+  }
+}
 app.enableSandbox();
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
@@ -51,8 +72,8 @@ app.on('second-instance', () => {
 
 /** Loads one of our renderer pages in dev (Vite server) or production (file). */
 function loadRendererPage(win: BrowserWindow, page: 'index' | 'raster'): Promise<void> {
-  // UC_E2E enables a test-only hook in the UI (see main.tsx); never set in production.
-  const hash = page === 'index' && process.env['UC_E2E'] === '1' ? 'e2e' : undefined;
+  // ALCHEMIZER_E2E enables a test-only hook in the UI (see main.tsx); never set in production.
+  const hash = page === 'index' && process.env['ALCHEMIZER_E2E'] === '1' ? 'e2e' : undefined;
   if (isDev) return win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/${page}.html${hash ? `#${hash}` : ''}`);
   return win.loadFile(join(__dirname, `../renderer/${page}.html`), hash ? { hash } : undefined);
 }
@@ -64,7 +85,7 @@ function createWindow(): BrowserWindow {
     minWidth: 980,
     minHeight: 640,
     show: false,
-    title: 'Universal Converter',
+    title: 'Alchemizer',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#121317' : '#f6f6f8',
     autoHideMenuBar: true,
     webPreferences: {
@@ -89,7 +110,7 @@ function createWindow(): BrowserWindow {
 app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 
-  protocol.handle('ucmedia', async (req) => {
+  protocol.handle('alchemizer-media', async (req) => {
     const token = new URL(req.url).hostname;
     const path = mediaTokens.get(token);
     if (!path) return new Response('Not found', { status: 404 });
@@ -99,7 +120,7 @@ app.whenReady().then(async () => {
   const resources = app.isPackaged ? process.resourcesPath : app.getAppPath();
   const userData = app.getPath('userData');
   // Test runs can point at an already-downloaded model instead of fetching 330 MB per run.
-  const models = process.env['UC_E2E'] === '1' && process.env['UC_SPEECH_MODELS'] ? process.env['UC_SPEECH_MODELS'] : join(userData, 'models');
+  const models = process.env['ALCHEMIZER_E2E'] === '1' && process.env['ALCHEMIZER_SPEECH_MODELS'] ? process.env['ALCHEMIZER_SPEECH_MODELS'] : join(userData, 'models');
   speech = new KokoroSynthesizer(utilitySpawner(join(__dirname, 'speech-worker.js')), models);
   services = await bootstrap({
     speech,
@@ -120,7 +141,7 @@ app.whenReady().then(async () => {
   const mediaUrl = (path: string) => {
     const token = randomBytes(16).toString('hex');
     mediaTokens.set(token, path);
-    return `ucmedia://${token}/`;
+    return `alchemizer-media://${token}/`;
   };
   const preview = new PreviewService(c.get(T.formats), c.get(T.probe), c.get(T.tools), c.get(T.runner), mediaUrl);
   registerIpc(services, () => mainWindow, preview, { mediaUrl, sampleDir: join(userData, 'cache', 'voice-samples') });

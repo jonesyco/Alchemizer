@@ -1,8 +1,8 @@
 {
-  "name": "universal-converter",
-  "productName": "Universal Converter",
+  "name": "alchemizer",
+  "productName": "Alchemizer",
   "version": "0.3.0",
-  "description": "Cross-platform audio, image and document conversion suite",
+  "description": "Desktop converter for audio, video, images and documents, with read-aloud audiobooks",
   "main": "out/main/index.js",
   "private": true,
   "scripts": {
@@ -57,5 +57,5 @@
   "engines": {
     "node": ">=20"
   },
-  "author": "Universal Converter"
+  "author": "Alchemizer"
 }

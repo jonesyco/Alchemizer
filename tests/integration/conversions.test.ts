@@ -30,7 +30,7 @@ const convert = async (input: string, to: string, options: ConversionOptions = {
 const detect = async (p: string) => (await app.container.get(T.detector).detect(p)).format;
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'uc-int-'));
+  dir = await mkdtemp(join(tmpdir(), 'alchemizer-int-'));
   out = join(dir, 'out');
   app = await bootstrap({ userDataDir: join(dir, 'data'), pluginDirs: [], enableOcr: false, logger: { log: () => {} } });
   hasFfmpeg = !!(await app.container.get(T.tools).find('ffmpeg'));

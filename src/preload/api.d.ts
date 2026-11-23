@@ -1,8 +1,8 @@
-import type { UcApi } from '../shared/ipc';
+import type { AlchemizerApi } from '../shared/ipc';
 
 declare global {
   interface Window {
-    uc: UcApi;
+    alchemizer: AlchemizerApi;
   }
 }
 
