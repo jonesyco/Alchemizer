@@ -1,7 +1,7 @@
 {
   "name": "universal-converter",
   "productName": "Universal Converter",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Cross-platform audio, image and document conversion suite",
   "main": "out/main/index.js",
   "private": true,

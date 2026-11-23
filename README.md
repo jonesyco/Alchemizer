@@ -7,7 +7,8 @@
 **Convert audio, video, images and documents in one desktop app.**
 
 [![CI](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.1.0-2b59c3)
+[![Release](https://github.com/jonesyco/universal-converter/actions/workflows/release.yml/badge.svg)](https://github.com/jonesyco/universal-converter/releases/latest)
+![Version](https://img.shields.io/badge/version-0.2.1-2b59c3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b6575)
 ![Formats](https://img.shields.io/badge/formats-49-0e8c7f)
 ![GPU encoding](https://img.shields.io/badge/GPU%20encoding-NVENC%20%7C%20Quick%20Sync%20%7C%20AMF%20%7C%20VideoToolbox-5a3fc0)
@@ -48,7 +49,7 @@ The **Formats** page in the app shows what is active on your machine and what ea
 
 ## Install
 
-Download `Universal Converter-Setup-<version>.exe` and run it. The installer is not code-signed yet, so Windows SmartScreen will ask you to confirm (**More info → Run anyway**).
+Download `Universal Converter-Setup-<version>.exe` from the [latest release](https://github.com/jonesyco/universal-converter/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen will ask you to confirm (**More info → Run anyway**).
 
 For audio and video conversion, install FFmpeg and make sure it is on your `PATH`:
 

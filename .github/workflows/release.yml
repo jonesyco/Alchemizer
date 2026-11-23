@@ -1,0 +1,75 @@
+name: Release
+
+# Builds the Windows installer and publishes it as a GitHub release whenever
+# the version in package.json changes on main. If a release for that version
+# already exists, the build is skipped. Run it manually from the Actions tab
+# to rebuild a missing release.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v$VERSION already exists, skipping."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.exists == 'false'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.version.outputs.exists == 'false'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.version.outputs.exists == 'false'
+        run: npm run typecheck
+
+      - name: Build installer
+        if: steps.version.outputs.exists == 'false'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-vite build && npx electron-builder --win nsis --publish never
+
+      - name: Publish release
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          INSTALLER="release/Universal Converter-Setup-${{ steps.version.outputs.version }}.exe"
+          test -f "$INSTALLER"
+          gh release create "${{ steps.version.outputs.tag }}" \
+            "$INSTALLER" \
+            "$INSTALLER.blockmap" \
+            --target "${{ github.sha }}" \
+            --title "Universal Converter ${{ steps.version.outputs.version }}" \
+            --generate-notes
