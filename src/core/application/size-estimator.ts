@@ -22,6 +22,10 @@ export function estimateOutputBytes(
     return Math.round((kbps * 1000 * duration) / 8) + 4096;
   }
 
+  if (target.category === 'video' || ((target.id === 'gif' || target.id === 'png' || target.id === 'jpg') && meta?.hasVideo)) {
+    return estimateVideo(inputBytes, meta, target, options);
+  }
+
   if (target.category === 'image') {
     const { width, height } = scaledDimensions(meta, options);
     if (!width || !height) return null;
@@ -35,6 +39,37 @@ export function estimateOutputBytes(
   // Document output size depends on content (fonts, embedded images), not on input size.
   void inputBytes;
   return null;
+}
+
+/** Bits per pixel per frame at "balanced" quality, by codec family. */
+const VIDEO_BPPF: Record<string, number> = { h264: 0.07, h265: 0.045, vp9: 0.048, av1: 0.038, legacy: 0.12 };
+const DEFAULT_CODEC: Record<string, string> = { mp4: 'h264', mov: 'h264', mkv: 'h264', flv: 'h264', ts: 'h264', '3gp': 'h264', webm: 'vp9' };
+
+function estimateVideo(inputBytes: number, meta: MediaMetadata | undefined, target: FormatDescriptor, options: ConversionOptions): number | null {
+  const v = options.video ?? {};
+  const full = meta?.durationSec;
+  if (!full || !meta?.width || !meta.height) return null;
+  const start = v.trimStart ?? 0;
+  const end = v.trimEnd && v.trimEnd > start ? Math.min(v.trimEnd, full) : full;
+  const seconds = Math.max(0, end - start);
+  const h = v.height && v.height < meta.height ? v.height : meta.height;
+  const w = Math.round((meta.width * h) / meta.height);
+
+  if (target.id === 'png' || target.id === 'jpg') return Math.round(w * h * (target.id === 'png' ? 1.5 : 0.25));
+  if (target.id === 'gif') {
+    const gw = Math.min(v.gifWidth ?? 480, meta.width);
+    const gh = Math.round((meta.height * gw) / meta.width);
+    return Math.round(gw * gh * Math.min(seconds, 30) * (v.gifFps ?? 12) * 0.12);
+  }
+  // Remux (container change only) keeps the bitstream, so size tracks the input.
+  const untouched = !v.height && !v.fps && !v.trimStart && !v.trimEnd && (!v.codec || v.codec === 'auto') && v.remux !== false;
+  if (untouched) return inputBytes;
+  const fps = v.fps ?? meta.fps ?? 30;
+  const codec = v.codec && v.codec !== 'auto' ? v.codec : (DEFAULT_CODEC[target.id] ?? 'legacy');
+  const quality = { high: 1.8, balanced: 1, small: 0.55 }[v.quality ?? 'balanced'];
+  const videoBits = w * h * fps * (VIDEO_BPPF[codec] ?? VIDEO_BPPF['legacy']!) * quality * seconds;
+  const audioBits = v.removeAudio ? 0 : 160_000 * seconds;
+  return Math.round((videoBits + audioBits) / 8);
 }
 
 export function scaledDimensions(meta: MediaMetadata | undefined, options: ConversionOptions): { width?: number; height?: number } {

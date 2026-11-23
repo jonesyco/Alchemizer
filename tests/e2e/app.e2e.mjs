@@ -27,7 +27,7 @@ await page.waitForSelector('table.files tbody tr');
 // Pick the first audio row and set it to FLAC; first doc row to PDF.
 await page.evaluate(() => {
   const s = window.__ucTest.store;
-  const pick = { audio: 'flac', image: 'webp', document: 'pdf' };
+  const pick = { audio: 'flac', image: 'webp', document: 'pdf', video: 'webm' };
   s.set({ files: s.get().files.map((f) => ({ ...f, target: f.availableOutputs.includes(pick[f.category]) ? pick[f.category] : f.availableOutputs[0] })) });
   const docx = s.get().files.find((f) => f.format === 'docx') ?? s.get().files[0];
   s.set({ selected: docx.path });
@@ -40,6 +40,18 @@ if (mp3) {
   await page.evaluate((p) => window.__ucTest.store.set({ selected: p }), mp3);
   await page.waitForTimeout(1200);
   await page.screenshot({ path: join(shots, '3-audio-inspector.png') });
+}
+
+const mp4 = await page.evaluate(() => window.__ucTest.store.get().files.find((f) => f.format === 'mp4')?.path);
+if (mp4) {
+  await page.evaluate((p) => {
+    const s = window.__ucTest.store;
+    s.set({ selected: p, options: { ...s.get().options, video: { ...s.get().options.video, height: 480 } } });
+  }, mp4);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(shots, '3b-video-inspector.png') });
+  await page.evaluate(() => document.querySelector('.inspector')?.scrollTo(0, 420));
+  await page.screenshot({ path: join(shots, '3c-video-options.png') });
 }
 
 await page.getByRole('button', { name: /^Convert \d+ files?$/ }).click();

@@ -33,6 +33,9 @@ export interface MediaMetadata {
   pageCount?: number;
   frames?: number;
   hasArtwork?: boolean;
+  hasVideo?: boolean;
+  videoCodec?: string;
+  fps?: number;
   tags?: Record<string, string>;
 }
 
@@ -82,6 +85,28 @@ export interface ImageOptions {
   icoSizes?: number[];
 }
 
+export type VideoCodec = 'auto' | 'h264' | 'h265' | 'vp9' | 'av1';
+
+export interface VideoOptions {
+  /** 'auto' picks the best codec the output container supports. */
+  codec?: VideoCodec;
+  quality?: 'high' | 'balanced' | 'small';
+  /** Target height in pixels; never upscales. Width follows the aspect ratio. */
+  height?: number;
+  fps?: number;
+  /** Seconds. */
+  trimStart?: number;
+  trimEnd?: number;
+  removeAudio?: boolean;
+  /** Use a working GPU encoder (NVENC, Quick Sync, AMF, VideoToolbox) when available. Default true. */
+  hardware?: boolean;
+  /** Copy streams without re-encoding when only the container changes. Default true. */
+  remux?: boolean;
+  /** Animated GIF output. */
+  gifWidth?: number;
+  gifFps?: number;
+}
+
 export interface DocumentOptions {
   /** Run OCR when a PDF has no text layer. */
   ocr?: boolean;
@@ -98,6 +123,7 @@ export type CollisionPolicy = 'rename' | 'overwrite' | 'skip';
 export interface ConversionOptions {
   audio?: AudioOptions;
   image?: ImageOptions;
+  video?: VideoOptions;
   document?: DocumentOptions;
   collision?: CollisionPolicy;
 }

@@ -35,6 +35,11 @@ export class PreviewService {
     if (f.category === 'audio') {
       return { kind: 'audio', mediaUrl: f.id === 'midi' ? undefined : this.mediaUrl(path), thumbnail: metadata.hasArtwork ? await this.coverArt(path) : undefined, metadata };
     }
+    if (f.category === 'video') {
+      // Chromium plays these containers natively; others (AVI, WMV, FLV, MPEG, TS) get a poster frame only.
+      const playable = ['mp4', 'webm', 'mov', 'mkv', 'ogv'].includes(f.id);
+      return { kind: 'video', thumbnail: await this.frame(path, metadata.durationSec), mediaUrl: playable ? this.mediaUrl(path) : undefined, metadata };
+    }
     if (f.id === 'pdf') return { kind: 'pdf', metadata };
     if (f.id === 'docx') {
       try {
@@ -46,6 +51,24 @@ export class PreviewService {
     }
     if (f.textBased) return { kind: 'text', text: await head(path, 3000), metadata };
     return { kind: 'none', metadata };
+  }
+
+  private async frame(path: string, duration: number | undefined): Promise<string | undefined> {
+    const ffmpeg = await this.tools.find('ffmpeg');
+    if (!ffmpeg) return undefined;
+    const dir = await mkdtemp(join(tmpdir(), 'uc-frame-'));
+    try {
+      const out = join(dir, 'frame.png');
+      const at = Math.min((duration ?? 0) * 0.1, 10).toFixed(2);
+      const r = await this.runner.run(ffmpeg, ['-v', 'error', '-y', '-ss', at, '-i', path, '-map', '0:V:0', '-frames:v', '1', '-vf', `scale=${THUMB}:-2`, out], { timeoutMs: 20_000 });
+      if (r.code !== 0) return undefined;
+      const thumb = await sharp(await readFile(out)).webp({ quality: 80 }).toBuffer();
+      return `data:image/webp;base64,${thumb.toString('base64')}`;
+    } catch {
+      return undefined;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   }
 
   private async coverArt(path: string): Promise<string | undefined> {

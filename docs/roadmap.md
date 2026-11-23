@@ -20,6 +20,10 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 | | Bitrate, sample rate (snapped for Opus/AMR), channels, loudness/peak normalisation | Done, tested |
 | | Tag + album-art preservation, warning when the target can't hold art | Done, tested |
 | | MIDI → audio | Done when FluidSynth + a SoundFont are installed (**not tested here**) |
+| **Video** | MP4, MKV, WebM, MOV, AVI, WMV, FLV, MPEG, TS, 3GP, OGV in ↔ out; → GIF, still frame, any audio format | Done, every container round-trip tested |
+| | Lossless remux, H.264/H.265/VP9/AV1, resolution, fps, quality, trim, remove audio, subtitles (MKV) | Done, tested |
+| | GPU encoding (NVENC, Quick Sync, AMF, VideoToolbox) with per-machine probing and software fallback | Done, verified on Intel Quick Sync |
+| | In-app preview: poster frame + seekable player (HTTP Range streaming) | Done, verified in the app |
 | **Images** | JPEG, PNG, WebP, AVIF, GIF, TIFF, SVG in; + ICO, SVG (embedded raster) out | Done, tested |
 | | BMP/ICO in, BMP out (FFmpeg) | Done, tested |
 | | HEIC, camera RAW | Via ImageMagick when installed (**not tested here**) |
@@ -39,7 +43,7 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 - **Pause restarts the job.** External encoders can't be frozen portably (Windows has no SIGSTOP). Pausing a running job aborts it, and resume starts that file again. Already-finished files in a batch are unaffected, because each file is its own job.
 - **Code plugins run in the main process.** They are first-party. Third-party extension is manifest-only, so it is sandboxed by construction.
 - **PDF operations load the whole file into memory** (pdf-lib, pdf.js). Audio and image paths stream (FFmpeg and libvips process incrementally).
-- **No hardware acceleration is used.** None of the spec's audio or image codecs has a mainstream GPU encoder. libvips already uses SIMD (Highway). GPU paths matter for video, which is out of scope.
+- **Hardware acceleration is used for video encoding only.** Audio and image codecs have no mainstream GPU encoders, and libvips already uses SIMD (Highway). Decoding stays on the CPU (`-hwaccel` interacts badly with software filters); GPU decode is a Phase 2 item. VAAPI on Linux isn't used yet because it needs an explicit upload filter graph.
 - **History is a JSON file**, not SQLite. The schema is designed (architecture §7) and sits behind the existing port.
 - **OCR language data downloads on first use** (≈10 MB per language, cached afterwards).
 - **Only tested on Windows 11.** The code is cross-platform (tool locator paths for macOS and Linux included), but CI on all three platforms is part of the production work.
@@ -62,7 +66,7 @@ The MVP is implemented in this repository. "Verified" means an automated test ex
 - Watch folders (auto-convert anything dropped into a folder) and CLI mode reusing the same engine (`uconvert in.docx --to pdf`).
 
 ### 2.3 Phase 3: Breadth
-- Video (FFmpeg already present): MP4/MKV/WebM/MOV with hardware encoders (NVENC, QSV, AMF, VideoToolbox, VAAPI) probed the same way audio encoders are.
+- Video: GPU decoding, VAAPI on Linux, HDR → SDR tone mapping, burned-in subtitles, two-pass target-size encoding ("fit in 25 MB"), audio track selection for multi-language files.
 - Plugin marketplace: signed manifest bundles, and WASM-based code plugins (WASI, no filesystem beyond granted dirs) for logic that can't be expressed declaratively.
 - More formats: JPEG XL natively (once libvips ships it), WebVTT/SRT subtitles, DjVu, XPS, Apple Pages/Numbers/Keynote (via LibreOffice import filters).
 - Presets per destination ("Email-friendly PDF", "Podcast MP3 −16 LUFS", "Web images 1600 px").
@@ -115,4 +119,4 @@ Next steps, in priority order:
 3. **Reuse warm workers**: keep one LibreOffice instance per lane via UNO instead of a cold start per job (saves 1–3 s per document), and keep a pool of Tesseract workers.
 4. **Avoid intermediate files** for in-memory hops (Markdown → HTML → PDF can pass a buffer).
 5. **Streaming PDF** (qpdf or PDFium) for very large PDFs.
-6. **Hardware encoders** when video arrives (probe NVENC, QSV, AMF, VideoToolbox, VAAPI the same way audio encoders are probed today).
+6. **A separate lane for video encodes.** A software x264/x265 encode already uses every core, so running several at once only adds contention. Video jobs should get their own concurrency limit (default 1), apart from quick image and document jobs.

@@ -102,7 +102,7 @@ uConvert/
 │  ├─ core/                         ← no Electron, no tools; unit-testable
 │  │  ├─ domain/
 │  │  │  ├─ format.ts               FormatDescriptor, FormatId, MediaCategory
-│  │  │  ├─ catalog.ts              the 38 built-in formats
+│  │  │  ├─ catalog.ts              the 49 built-in formats
 │  │  │  ├─ conversion.ts           InputFile, options, requests/results, ValidationResult
 │  │  │  ├─ plugin.ts               ConverterPlugin contract + ConversionContext
 │  │  │  ├─ job.ts                  JobSnapshot, JobStatus state machine
@@ -294,7 +294,8 @@ A module is a **factory that probes the machine**. For example, `ffmpegAudioModu
 
 | Module | Provides | Priority |
 |---|---|---|
-| `ffmpeg-audio` | MP3, WAV, FLAC, AAC, M4A, ALAC, OGG, Opus, AIFF, WMA, AMR (in ↔ out); resample, channels, bitrate, loudness/peak normalisation, tags, cover art | 80 |
+| `ffmpeg-audio` | MP3, WAV, FLAC, AAC, M4A, ALAC, OGG, Opus, AIFF, WMA, AMR (in ↔ out), plus the soundtrack of any video container; resample, channels, bitrate, loudness/peak normalisation, tags, cover art | 80 |
+| `ffmpeg-video` | MP4, MKV, WebM, MOV, AVI, WMV, FLV, MPEG, TS, 3GP, OGV in ↔ out; → GIF (two-pass palette), PNG/JPEG still frame. Per-stream copy-or-encode (lossless remux), H.264/H.265/VP9/AV1, resolution, fps, trim, remove audio, subtitles kept in MKV, GPU encoders with software fallback | 80 |
 | `ffmpeg-image` | BMP/ICO → PNG, any → BMP (gap filler) | 20 |
 | `sharp-image` | JPEG, PNG, WebP, AVIF, GIF, TIFF, SVG → same + ICO, SVG; resize, crop, quality, watermark, EXIF/ICC, transparency, animation | 70 |
 | `builtin-documents` | MD↔HTML, HTML→TXT/RTF/DOCX/EPUB, RTF→HTML/TXT, DOCX→HTML/TXT, EPUB→HTML, PPTX→HTML (text), XLSX/XLS/CSV↔XLSX/CSV/HTML, PDF→TXT (OCR fallback)/PNG/JPG, JPG/PNG→PDF, HTML→PDF (Chromium) | 30–50 |
@@ -302,6 +303,13 @@ A module is a **factory that probes the machine**. For example, `ffmpegAudioModu
 | `pandoc` | MD/HTML/DOCX/ODT/EPUB/RTF/CSV → MD/HTML/DOCX/ODT/EPUB/RTF/TXT | 60 |
 | `imagemagick` | HEIC, camera RAW and everything its delegates can read or write | 40 |
 | `fluidsynth` | MIDI → WAV (then any audio format via the route planner) | 50 |
+
+### 6.1.1 Video specifics
+
+- **Copy or encode, per stream.** When only the container changes and the target can hold the source codecs (H.264 MP4 → MKV, say), streams are copied: seconds instead of minutes, with no quality loss. Any filter (resize, fps), trim, explicit codec, or a same-format job (MP4 → MP4, meaning "make it smaller") forces a re-encode. Audio is decided separately, so a VP9 → MP4 job can copy audio while encoding video.
+- **GPU encoders are tested, not assumed.** FFmpeg builds often list NVENC, Quick Sync and AMF regardless of the hardware present. Each candidate encodes a 0.2 s test clip once at startup, and the Formats page reports the ones that work. If a GPU encode still fails on a real file (driver limits, odd sizes), the job retries in software and says so.
+- **Cover art isn't video.** `primaryVideo()` skips one-frame `attached_pic` streams, so an MP3 with album art is never offered video targets, and an MP4 with a cover keeps its real video track.
+- **Detection:** MP4 is told apart from M4A by ftyp brand (`M4A ` vs `isom`/`mp42`). MKV and WebM are told apart by EBML DocType, and WMV and WMA by the ASF video stream GUID. MPEG-TS is recognised by a 0x47 sync byte every 188 (or 192) bytes.
 
 ### 6.2 Manifest plugins (third-party, declarative, sandboxed)
 

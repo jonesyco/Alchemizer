@@ -11,6 +11,9 @@ export interface ProbeStream {
   width?: number;
   height?: number;
   bit_rate?: string;
+  avg_frame_rate?: string;
+  r_frame_rate?: string;
+  pix_fmt?: string;
   disposition?: { attached_pic?: number };
 }
 
@@ -31,8 +34,21 @@ export async function ffprobe(runner: ProcessRunner, ffprobePath: string, file: 
   }
 }
 
+/** The real video track: not cover art stored as a one-frame "video" stream. */
+export function primaryVideo(p: ProbeOutput): ProbeStream | undefined {
+  return p.streams.find((s) => s.codec_type === 'video' && s.disposition?.attached_pic !== 1);
+}
+
+export function parseRate(r: string | undefined): number | undefined {
+  if (!r) return undefined;
+  const [n, d] = r.split('/').map(Number);
+  const v = d ? n! / d : n;
+  return v && Number.isFinite(v) && v > 0 && v < 1000 ? Math.round(v * 100) / 100 : undefined;
+}
+
 export function toMetadata(p: ProbeOutput): MediaMetadata {
   const audio = p.streams.find((s) => s.codec_type === 'audio');
+  const video = primaryVideo(p);
   const tags: Record<string, string> = {};
   for (const [k, v] of Object.entries(p.format.tags ?? {})) tags[k.toLowerCase()] = v;
   const duration = Number(p.format.duration);
@@ -44,6 +60,11 @@ export function toMetadata(p: ProbeOutput): MediaMetadata {
     channels: audio?.channels,
     codec: audio?.codec_name,
     hasArtwork: p.streams.some((s) => s.codec_type === 'video' && s.disposition?.attached_pic === 1),
+    hasVideo: !!video,
+    videoCodec: video?.codec_name,
+    width: video?.width,
+    height: video?.height,
+    fps: parseRate(video?.avg_frame_rate) ?? parseRate(video?.r_frame_rate),
     tags,
   };
 }

@@ -4,18 +4,19 @@
 
 # Universal Converter
 
-**Convert audio, images and documents in one desktop app.**
+**Convert audio, video, images and documents in one desktop app.**
 
 [![CI](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/jonesyco/universal-converter/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.1.0-2b59c3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b6575)
-![Formats](https://img.shields.io/badge/formats-38-0e8c7f)
+![Formats](https://img.shields.io/badge/formats-49-0e8c7f)
+![GPU encoding](https://img.shields.io/badge/GPU%20encoding-NVENC%20%7C%20Quick%20Sync%20%7C%20AMF%20%7C%20VideoToolbox-5a3fc0)
 
 ![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933?logo=nodedotjs&logoColor=white)
-![FFmpeg](https://img.shields.io/badge/FFmpeg-audio-007808?logo=ffmpeg&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-audio%20%7C%20video-007808?logo=ffmpeg&logoColor=white)
 ![Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)
 
 </div>
@@ -27,6 +28,7 @@ Drop in files or whole folders. Universal Converter detects each file's real typ
 ## Features
 
 - **Batch conversion:** files and folders by drag and drop, a different output format per file, conversions run in parallel, and pause, resume, cancel and retry per job.
+- **Video:** H.264, H.265, VP9 and AV1; resolution, frame rate, quality and trim; lossless remux when only the container changes; GPU encoding when available; video to animated GIF, still frame or soundtrack.
 - **Audio:** bitrate, sample rate, mono/stereo, loudness or peak normalisation. Tags and album art are kept.
 - **Images:** resize with or without keeping the aspect ratio, crop, quality, watermark, EXIF and colour-profile preservation, and transparency flattening for formats without alpha.
 - **Documents:** anything to PDF, OCR for scanned PDFs (searchable PDF or text), PDF merge, split and compress, and extraction of images embedded in PDF and Office files.
@@ -38,6 +40,7 @@ Drop in files or whole folders. Universal Converter detects each file's real typ
 | | Built in | With optional tools |
 |---|---|---|
 | **Audio** | MP3, WAV, FLAC, AAC, M4A, ALAC, OGG, Opus, AIFF, WMA, AMR (needs **FFmpeg**) | MIDI → audio (FluidSynth + SoundFont) |
+| **Video** | MP4, MKV, WebM, MOV, AVI, WMV, FLV, MPEG, MPEG-TS, 3GP, OGV (needs **FFmpeg**); to GIF, PNG/JPEG frame, or any audio format | GPU encoders are found and tested automatically |
 | **Images** | JPEG, PNG, WebP, AVIF, GIF, TIFF, SVG, ICO, BMP | HEIC, camera RAW (ImageMagick) |
 | **Documents** | PDF, DOCX, HTML, Markdown, TXT, RTF, EPUB, XLSX, CSV, PPTX (text outline) | DOC, ODT, PPT and high-fidelity Office → PDF (LibreOffice), richer EPUB/ODT (Pandoc), strong PDF compression (Ghostscript) |
 
@@ -47,7 +50,7 @@ The **Formats** page in the app shows what is active on your machine and what ea
 
 Download `Universal Converter-Setup-<version>.exe` and run it. The installer is not code-signed yet, so Windows SmartScreen will ask you to confirm (**More info → Run anyway**).
 
-For audio conversion, install FFmpeg and make sure it is on your `PATH`:
+For audio and video conversion, install FFmpeg and make sure it is on your `PATH`:
 
 ```powershell
 winget install Gyan.FFmpeg
@@ -94,9 +97,11 @@ Manifests cannot run code, shells or script interpreters. See [architecture §6.
 
 ## Screenshots
 
-| Audio preview and route | Job monitor |
+| Video preview and route | Audio preview and tags |
 |---|---|
-| ![Audio inspector](docs/images/audio-inspector.png) | ![Jobs](docs/images/jobs.png) |
+| ![Video inspector](docs/images/video-inspector.png) | ![Audio inspector](docs/images/audio-inspector.png) |
+| **Job monitor** | |
+| ![Jobs](docs/images/jobs.png) | |
 | **Formats and converters** | **Dark mode** |
 | ![Formats](docs/images/formats.png) | ![Dark mode](docs/images/dashboard-dark.png) |
 

@@ -4,7 +4,7 @@ import { addPaths, api, errorText, store, useStore, type FileEntry } from '../st
 import { ago, bytes, duration, formatName, shortName } from '../lib/format';
 import { Icon } from '../components/Icon';
 import { RouteStrip } from '../components/RouteStrip';
-import { AudioOptions, DocumentOptions, ImageOptions } from '../components/OptionPanels';
+import { AudioOptions, DocumentOptions, ImageOptions, VideoOptions } from '../components/OptionPanels';
 
 const effectiveTarget = (f: FileEntry, batch: string | null) => f.target ?? (batch && f.availableOutputs.includes(batch) ? batch : undefined);
 
@@ -80,7 +80,7 @@ function Dashboard() {
   const favorites = useStore((s) => s.favorites);
   const history = useStore((s) => s.history);
   const counts = useMemo(() => {
-    const c = { audio: 0, image: 0, document: 0 };
+    const c = { audio: 0, image: 0, video: 0, document: 0 };
     caps?.formats.forEach((f) => c[f.category]++);
     return c;
   }, [caps]);
@@ -89,9 +89,10 @@ function Dashboard() {
     <div className="empty">
       <div className="dropzone">
         <h1>Drop files or folders here</h1>
-        <p className="muted">Audio, images and documents. Each file's type is detected from its contents, then you pick what to turn it into.</p>
+        <p className="muted">Audio, video, images and documents. Each file's type is detected from its contents, then you pick what to turn it into.</p>
         <div className="lines" aria-label="Supported categories">
           <span className="cat cat-audio">{counts.audio} audio formats</span>
+          <span className="cat cat-video">{counts.video} video formats</span>
           <span className="cat cat-image">{counts.image} image formats</span>
           <span className="cat cat-document">{counts.document} document formats</span>
         </div>
@@ -227,7 +228,15 @@ function FileTable() {
         {files.map((f) => {
           const target = effectiveTarget(f, batchTarget);
           const m = f.metadata;
-          const details = m?.durationSec ? `${duration(m.durationSec)}${m.bitrateKbps ? `, ${m.bitrateKbps} kbps` : ''}` : m?.width ? `${m.width}×${m.height}` : m?.pageCount ? `${m.pageCount} pages` : '';
+          const details = m?.hasVideo
+            ? `${duration(m.durationSec)}, ${m.width}×${m.height}${m.fps ? `, ${Math.round(m.fps)} fps` : ''}`
+            : m?.durationSec
+              ? `${duration(m.durationSec)}${m.bitrateKbps ? `, ${m.bitrateKbps} kbps` : ''}`
+              : m?.width
+                ? `${m.width}×${m.height}`
+                : m?.pageCount
+                  ? `${m.pageCount} pages`
+                  : '';
           return (
             <tr key={f.path} aria-selected={selected === f.path} onClick={() => store.set({ selected: f.path })}>
               <td className="name">
@@ -336,6 +345,7 @@ function Inspector() {
                   <MetaRow key={k} k={k} v={v} />
                 ))}
               {preview?.metadata?.sampleRate && <MetaRow k="Audio" v={`${(preview.metadata.sampleRate / 1000).toFixed(1)} kHz, ${preview.metadata.channels === 1 ? 'mono' : `${preview.metadata.channels} ch`}, ${preview.metadata.codec ?? ''}`} />}
+              {preview?.metadata?.hasVideo && <MetaRow k="Video" v={`${preview.metadata.videoCodec ?? ''} ${preview.metadata.width}×${preview.metadata.height}${preview.metadata.fps ? `, ${preview.metadata.fps} fps` : ''}`} />}
               {preview?.metadata?.hasAlpha !== undefined && <MetaRow k="Alpha" v={preview.metadata.hasAlpha ? 'Transparent' : 'Opaque'} />}
             </dl>
           </section>
@@ -354,6 +364,12 @@ function Inspector() {
         <section>
           <h3>Audio settings</h3>
           <AudioOptions />
+        </section>
+      )}
+      {categories.has('video') && (
+        <section>
+          <h3>Video settings</h3>
+          <VideoOptions />
         </section>
       )}
       {categories.has('image') && (
@@ -413,6 +429,18 @@ function PreviewBox({ preview }: { preview: Preview | null }) {
       <div className="preview-box" style={{ flexDirection: 'column', gap: 10, padding: 12 }}>
         {preview.thumbnail && <img src={preview.thumbnail} alt="Album art" style={{ maxHeight: 140 }} />}
         {preview.mediaUrl && <audio controls preload="metadata" src={preview.mediaUrl} style={{ width: '100%' }} />}
+      </div>
+    );
+  if (preview.kind === 'video')
+    return (
+      <div className="preview-box">
+        {preview.mediaUrl ? (
+          <video controls preload="metadata" poster={preview.thumbnail} src={preview.mediaUrl} />
+        ) : preview.thumbnail ? (
+          <img src={preview.thumbnail} alt="Video frame" />
+        ) : (
+          <span className="muted small">No preview</span>
+        )}
       </div>
     );
   if (preview.kind === 'text' && preview.text) return <div className="preview-box"><pre className="preview-text">{preview.text}</pre></div>;

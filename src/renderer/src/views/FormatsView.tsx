@@ -58,11 +58,11 @@ export function FormatsView() {
         </tbody>
       </table>
 
-      {(['audio', 'image', 'document'] as const).map((cat) => (
+      {(['audio', 'video', 'image', 'document'] as const).map((cat) => (
         <div key={cat} style={{ marginTop: 24 }}>
           <h2>
             <span className={`cat cat-${cat}`} style={{ fontSize: 15 }}>
-              {cat === 'audio' ? 'Audio' : cat === 'image' ? 'Images' : 'Documents'}
+              {cat === 'audio' ? 'Audio' : cat === 'video' ? 'Video' : cat === 'image' ? 'Images' : 'Documents'}
             </span>
           </h2>
           <table className="grid">

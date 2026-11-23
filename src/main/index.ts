@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { app, BrowserWindow, nativeTheme, net, protocol, session } from 'electron';
+import { createReadStream, existsSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { extname, join } from 'node:path';
+import { app, BrowserWindow, nativeTheme, protocol, session } from 'electron';
 import { bootstrap, T, type AppServices } from '../infrastructure/bootstrap';
 import { ElectronHtmlRenderer } from './electron-html-renderer';
 import { ElectronPdfRasterizer } from './electron-pdf-rasterizer';
@@ -17,6 +18,9 @@ let services: AppServices | null = null;
 const mediaTokens = new Map<string, string>();
 protocol.registerSchemesAsPrivileged([{ scheme: 'ucmedia', privileges: { stream: true, supportFetchAPI: true, secure: true, standard: true } }]);
 
+// Must run before requestSingleInstanceLock: the lock is keyed on the userData path, so a
+// test instance with its own data folder doesn't collide with an installed copy that's running.
+if (process.env['UC_USER_DATA']) app.setPath('userData', process.env['UC_USER_DATA']);
 app.enableSandbox();
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
@@ -66,15 +70,14 @@ function createWindow(): BrowserWindow {
 app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 
-  protocol.handle('ucmedia', (req) => {
+  protocol.handle('ucmedia', async (req) => {
     const token = new URL(req.url).hostname;
     const path = mediaTokens.get(token);
     if (!path) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(path).href, { headers: req.headers });
+    return serveRange(path, req.headers.get('range'));
   });
 
   const resources = app.isPackaged ? process.resourcesPath : app.getAppPath();
-  if (process.env['UC_USER_DATA']) app.setPath('userData', process.env['UC_USER_DATA']);
   const userData = app.getPath('userData');
   services = await bootstrap({
     userDataDir: userData,
@@ -104,6 +107,29 @@ app.whenReady().then(async () => {
     if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();
   });
 });
+
+/** Stream a file with HTTP Range support; <video> needs it to seek and to read MP4 indexes at the end. */
+async function serveRange(path: string, range: string | null): Promise<Response> {
+  const { size } = await stat(path);
+  const type = MIME[extname(path).slice(1).toLowerCase()] ?? 'application/octet-stream';
+  const m = range ? /bytes=(\d*)-(\d*)/.exec(range) : null;
+  if (!m || (!m[1] && !m[2])) {
+    return new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } });
+  }
+  let start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  let end = m[1] && m[2] ? Number(m[2]) : size - 1;
+  end = Math.min(end, size - 1);
+  start = Math.min(start, end);
+  return new Response(Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream, {
+    status: 206,
+    headers: { 'Content-Type': type, 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes' },
+  });
+}
+
+const MIME: Record<string, string> = {
+  mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', ogv: 'video/ogg',
+  mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', aiff: 'audio/aiff',
+};
 
 app.on('before-quit', () => {
   if (!services) return;

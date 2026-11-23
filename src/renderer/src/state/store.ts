@@ -39,7 +39,7 @@ const initial: State = {
   files: [],
   selected: null,
   batchTarget: null,
-  options: { audio: { preserveMetadata: true, preserveArtwork: true, normalize: 'none' }, image: { quality: 82, fit: 'contain', preserveMetadata: true }, document: { ocr: true, pageSize: 'A4' } },
+  options: { audio: { preserveMetadata: true, preserveArtwork: true, normalize: 'none' }, image: { quality: 82, fit: 'contain', preserveMetadata: true }, video: { codec: 'auto', hardware: true, remux: true }, document: { ocr: true, pageSize: 'A4' } },
   jobs: [],
   queue: { paused: false, concurrency: 2, running: 0, queued: 0 },
   logs: {},

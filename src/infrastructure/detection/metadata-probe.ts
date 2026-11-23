@@ -13,7 +13,7 @@ export class CompositeMetadataProbe implements MetadataProbe {
   async probe(path: string, format: string, signal?: AbortSignal): Promise<MediaMetadata> {
     const f = this.formats.get(format);
     try {
-      if (f?.category === 'audio' && format !== 'midi') {
+      if ((f?.category === 'audio' && format !== 'midi') || f?.category === 'video') {
         const exe = await this.tools.find('ffprobe');
         return exe ? toMetadata(await ffprobe(this.runner, exe, path, signal)) : {};
       }

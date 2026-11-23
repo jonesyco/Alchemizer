@@ -24,6 +24,7 @@ import { libreOfficeModule } from './plugins/external/libreoffice.plugin';
 import { pandocModule } from './plugins/external/pandoc.plugin';
 import { ffmpegAudioModule } from './plugins/ffmpeg/ffmpeg-audio.plugin';
 import { ffmpegImageModule } from './plugins/ffmpeg/ffmpeg-image.plugin';
+import { ffmpegVideoModule } from './plugins/ffmpeg/ffmpeg-video.plugin';
 import { sharpImageModule } from './plugins/image/sharp-image.plugin';
 import { discoverManifestModules } from './plugins/manifest/manifest-plugin';
 import { NodeProcessRunner } from './process/node-process-runner';
@@ -116,7 +117,7 @@ export async function bootstrap(opts: BootstrapOptions): Promise<AppServices> {
     ocr: c.get(T.ocr),
     settings: () => history.getSettings(),
   };
-  const builtins: PluginModule[] = [ffmpegAudioModule, ffmpegImageModule, sharpImageModule, builtinDocumentsModule, libreOfficeModule, pandocModule, imageMagickModule, fluidSynthModule];
+  const builtins: PluginModule[] = [ffmpegAudioModule, ffmpegVideoModule, ffmpegImageModule, sharpImageModule, builtinDocumentsModule, libreOfficeModule, pandocModule, imageMagickModule, fluidSynthModule];
   const manifests = await discoverManifestModules(opts.pluginDirs, (m) => logger.log('warn', m));
   // Manifests may register new formats; load them before anything plans routes.
   const pluginStatus = await loadPluginModules([...builtins, ...manifests], env, c.get(T.plugins));

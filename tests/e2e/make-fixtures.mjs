@@ -14,6 +14,7 @@ const cover = await sharp({ create: { width: 500, height: 500, channels: 3, back
   .toBuffer();
 writeFileSync(join(dir, 'cover.jpg'), cover);
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=8', '-i', join(dir, 'cover.jpg'), '-map', '0:a', '-map', '1:v', '-c:a', 'libmp3lame', '-b:a', '192k', '-c:v', 'mjpeg', '-disposition:v', 'attached_pic', '-metadata', 'title=Evening Drive', '-metadata', 'artist=The Converters', '-metadata', 'album=Formats Vol. 1', join(dir, 'Evening Drive.mp3')]);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=6', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=6', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-metadata', 'title=Test Pattern', join(dir, 'Test pattern.mp4')]);
 await sharp({ create: { width: 1600, height: 1000, channels: 4, background: { r: 42, g: 157, b: 143, alpha: 0.9 } } })
   .composite([{ input: Buffer.from('<svg width="1600" height="1000"><rect x="200" y="200" width="700" height="500" rx="40" fill="#e9c46a"/><circle cx="1150" cy="520" r="260" fill="#f4a261" fill-opacity=".85"/></svg>') }])
   .png()

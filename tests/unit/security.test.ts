@@ -62,8 +62,27 @@ describe('magic sniffing', () => {
     [b('{\\rtf1\\ansi'), 'rtf'],
     [b('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'svg'],
     [b('<!DOCTYPE html><html></html>'), 'html'],
+    [b([0, 0, 0, 0x20], 'ftypisom'), 'mp4'],
+    [b([0, 0, 0, 0x14], 'ftypqt  '), 'mov'],
+    [b([0, 0, 0, 0x18], 'ftyp3gp4'), '3gp'],
+    [b([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x82, 0x84], 'webm'), 'webm'],
+    [b([0x1a, 0x45, 0xdf, 0xa3, 0xa3, 0x42, 0x82, 0x88], 'matroska'), 'mkv'],
+    [b('RIFF', [0, 0, 0, 0], 'AVI LIST'), 'avi'],
+    [b('FLV', [1, 5, 0, 0, 0, 9]), 'flv'],
+    [b([0, 0, 1, 0xba, 0x44, 0, 4]), 'mpeg'],
+    [b('OggS', [0, 2], ' '.repeat(22), 'theora'), 'ogv'],
   ])('%#: detects %s', (buf, fmt) => {
     expect(sniff(buf)?.format).toBe(fmt);
+  });
+
+  it('keeps an audio extension on generic ISO brands as m4a', () => {
+    expect(sniff(b([0, 0, 0, 0x20], 'ftypisom'), 'm4a')?.format).toBe('m4a');
+  });
+
+  it('recognises MPEG-TS by repeated sync bytes', () => {
+    const ts = Buffer.alloc(188 * 6, 0xff);
+    for (let i = 0; i < 6; i++) ts[i * 188] = 0x47;
+    expect(sniff(ts)?.format).toBe('ts');
   });
 });
 

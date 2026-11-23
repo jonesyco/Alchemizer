@@ -5,7 +5,7 @@
  */
 export type FormatId = string;
 
-export type MediaCategory = 'audio' | 'image' | 'document';
+export type MediaCategory = 'audio' | 'image' | 'video' | 'document';
 
 export interface FormatDescriptor {
   readonly id: FormatId;

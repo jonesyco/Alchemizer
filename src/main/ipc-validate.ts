@@ -49,6 +49,7 @@ export function conversionOptions(raw: unknown): ConversionOptions {
   const a = o.audio ?? {};
   const i = o.image ?? {};
   const d = o.document ?? {};
+  const v = o.video ?? {};
   const crop = i.crop as Record<string, unknown> | undefined;
   const wm = i.watermark as Record<string, unknown> | undefined;
   const opts: ConversionOptions = {
@@ -83,6 +84,19 @@ export function conversionOptions(raw: unknown): ConversionOptions {
             }
           : undefined,
       icoSizes: Array.isArray(i.icoSizes) ? (i.icoSizes as unknown[]).map((s) => num(s, 1, 256)).filter((s): s is number => !!s).slice(0, 12) : undefined,
+    },
+    video: {
+      codec: ['auto', 'h264', 'h265', 'vp9', 'av1'].includes(v.codec as string) ? (v.codec as 'auto') : undefined,
+      quality: ['high', 'balanced', 'small'].includes(v.quality as string) ? (v.quality as 'balanced') : undefined,
+      height: num(v.height, 64, 8640),
+      fps: num(v.fps, 1, 240),
+      trimStart: num(v.trimStart, 0, 86_400, false),
+      trimEnd: num(v.trimEnd, 0, 86_400, false),
+      removeAudio: bool(v.removeAudio),
+      hardware: bool(v.hardware),
+      remux: bool(v.remux),
+      gifWidth: num(v.gifWidth, 32, 1920),
+      gifFps: num(v.gifFps, 1, 50),
     },
     document: {
       ocr: bool(d.ocr),

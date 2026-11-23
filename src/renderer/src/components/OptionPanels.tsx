@@ -1,7 +1,7 @@
 import type { ConversionOptions } from '@shared/ipc';
 import { store, useStore } from '../state/store';
 
-type Opts = Required<Pick<ConversionOptions, 'audio' | 'image' | 'document'>>;
+type Opts = Required<Pick<ConversionOptions, 'audio' | 'image' | 'video' | 'document'>>;
 
 function useOpts(): [Opts, <K extends keyof Opts>(k: K, patch: Partial<Opts[K]>) => void] {
   const options = useStore((s) => s.options) as Opts;
@@ -140,6 +140,98 @@ export function ImageOptions() {
           <label className="field">
             Opacity {Math.round((wm?.opacity ?? 0.6) * 100)}%
             <input type="range" min={5} max={100} disabled={!wm} value={Math.round((wm?.opacity ?? 0.6) * 100)} onChange={(e) => wm && set('image', { watermark: { ...wm, opacity: Number(e.target.value) / 100 } })} />
+          </label>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Accepts "90", "1:30" or "1:02:03" and returns seconds. */
+function parseTime(v: string): number | undefined {
+  if (!v.trim()) return undefined;
+  const parts = v.split(':').map(Number);
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return undefined;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+
+function TimeInput({ label, value, onChange }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
+  const fmt = (s: number | undefined) => (s === undefined ? '' : `${Math.floor(s / 60)}:${String(Math.round((s % 60) * 10) / 10).padStart(2, '0')}`);
+  return (
+    <label className="field">
+      {label}
+      <input type="text" inputMode="numeric" placeholder="m:ss" defaultValue={fmt(value)} key={value ?? 'none'} onBlur={(e) => onChange(parseTime(e.target.value))} />
+    </label>
+  );
+}
+
+export function VideoOptions() {
+  const [{ video }, set] = useOpts();
+  return (
+    <div className="opt-grid">
+      <label className="field">
+        Codec
+        <select value={video.codec ?? 'auto'} onChange={(e) => set('video', { codec: e.target.value as 'auto' })}>
+          <option value="auto">Best for the format</option>
+          <option value="h264">H.264 (plays everywhere)</option>
+          <option value="h265">H.265 / HEVC (smaller)</option>
+          <option value="vp9">VP9 (WebM, MKV)</option>
+          <option value="av1">AV1 (smallest, slowest)</option>
+        </select>
+      </label>
+      <label className="field">
+        Resolution
+        <select value={video.height ?? ''} onChange={(e) => set('video', { height: numOrUndef(e.target.value) })}>
+          <option value="">Keep original</option>
+          {[2160, 1440, 1080, 720, 480, 360].map((h) => (
+            <option key={h} value={h}>
+              {h === 2160 ? '4K (2160p)' : `${h}p`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="field wide">
+        Quality
+        <div className="seg" role="group" aria-label="Video quality">
+          {(['high', 'balanced', 'small'] as const).map((q) => (
+            <button key={q} aria-pressed={(video.quality ?? 'balanced') === q} onClick={() => set('video', { quality: q })}>
+              {q === 'high' ? 'High' : q === 'balanced' ? 'Balanced' : 'Smaller file'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="field">
+        Frame rate
+        <select value={video.fps ?? ''} onChange={(e) => set('video', { fps: numOrUndef(e.target.value) })}>
+          <option value="">Keep original</option>
+          {[60, 30, 25, 24, 15].map((f) => (
+            <option key={f} value={f}>
+              {f} fps
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="check" style={{ alignSelf: 'end' }}>
+        <input type="checkbox" checked={!!video.removeAudio} onChange={(e) => set('video', { removeAudio: e.target.checked })} /> Remove audio
+      </label>
+      <TimeInput label="Trim start" value={video.trimStart} onChange={(v) => set('video', { trimStart: v })} />
+      <TimeInput label="Trim end" value={video.trimEnd} onChange={(v) => set('video', { trimEnd: v })} />
+      <label className="check wide">
+        <input type="checkbox" checked={video.remux !== false} onChange={(e) => set('video', { remux: e.target.checked })} /> Copy streams when only the format changes (fast, no quality loss)
+      </label>
+      <label className="check wide">
+        <input type="checkbox" checked={video.hardware !== false} onChange={(e) => set('video', { hardware: e.target.checked })} /> Use the GPU encoder when available
+      </label>
+      <details className="wide">
+        <summary className="small">Animated GIF</summary>
+        <div className="row" style={{ marginTop: 8 }}>
+          <label className="field">
+            Width (px)
+            <input type="number" min={32} max={1920} placeholder="480" value={video.gifWidth ?? ''} onChange={(e) => set('video', { gifWidth: numOrUndef(e.target.value) })} />
+          </label>
+          <label className="field">
+            Frames per second
+            <input type="number" min={1} max={50} placeholder="12" value={video.gifFps ?? ''} onChange={(e) => set('video', { gifFps: numOrUndef(e.target.value) })} />
           </label>
         </div>
       </details>

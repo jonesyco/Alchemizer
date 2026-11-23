@@ -48,7 +48,7 @@ export class MagicFormatDetector implements FormatDetector {
   }
 
   private sameFamily(a: string, b: string): boolean {
-    const families = [['m4a', 'alac'], ['tiff', 'raw'], ['ogg', 'opus'], ['txt', 'md', 'csv']];
+    const families = [['m4a', 'alac', 'mp4'], ['tiff', 'raw'], ['ogg', 'opus', 'ogv'], ['mkv', 'webm'], ['wma', 'wmv'], ['txt', 'md', 'csv']];
     return families.some((f) => f.includes(a) && f.includes(b));
   }
 }
@@ -90,21 +90,39 @@ export function sniff(b: Buffer, ext = ''): Sniff {
 
   // ── ISO-BMFF (MP4 / M4A / HEIC / AVIF / CR3) ──
   if (ascii(4, 8) === 'ftyp') {
-    const brands = ascii(8, 12) + ascii(16, Math.min(b.length, 64));
+    const major = ascii(8, 12);
+    const brands = major + ascii(16, Math.min(b.length, 64));
     if (/avif|avis/.test(brands)) return m('avif');
     if (/heic|heix|hevc|heim|heis|mif1|msf1/.test(brands)) return m('heic');
     if (/crx /.test(brands)) return m('raw');
-    return m('m4a');
+    if (/^M4[ABP] /.test(major)) return m('m4a');
+    if (major === 'qt  ') return m('mov');
+    if (/^3g/.test(major)) return m('3gp');
+    // Generic ISO brands (isom, mp42…) are used by audio-only files too; trust an audio extension.
+    if (['m4a', 'm4b', 'aac', 'alac'].includes(ext)) return m('m4a');
+    return m('mp4');
   }
+  // Old QuickTime files start with an atom other than ftyp.
+  if (['moov', 'mdat', 'wide', 'pnot'].includes(ascii(4, 8))) return m('mov');
+
+  // ── Video containers ──
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return b.subarray(0, 64).includes('webm') ? m('webm') : m('mkv'); // EBML
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'AVI ') return m('avi');
+  if (ascii(0, 3) === 'FLV' && b[3] === 1) return m('flv');
+  if (b[0] === 0 && b[1] === 0 && b[2] === 1 && (b[3] === 0xba || b[3] === 0xb3)) return m('mpeg'); // MPEG program stream / video ES
+  if (isTransportStream(b)) return m('ts');
 
   // ── Audio ──
   if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return m('wav');
   if (ascii(0, 4) === 'fLaC') return m('flac');
-  if (ascii(0, 4) === 'OggS') return b.indexOf('OpusHead', 0, 'latin1') !== -1 && b.indexOf('OpusHead') < 200 ? m('opus') : m('ogg');
+  if (ascii(0, 4) === 'OggS') {
+    if (b.indexOf('theora', 0, 'latin1') !== -1) return m('ogv');
+    return b.indexOf('OpusHead', 0, 'latin1') !== -1 && b.indexOf('OpusHead') < 200 ? m('opus') : m('ogg');
+  }
   if (ascii(0, 4) === 'FORM' && /AIF[FC]/.test(ascii(8, 12))) return m('aiff');
   if (ascii(0, 4) === 'MThd') return m('midi');
   if (ascii(0, 5) === '#!AMR') return m('amr');
-  if (b[0] === 0x30 && b[1] === 0x26 && b[2] === 0xb2 && b[3] === 0x75) return m('wma'); // ASF header GUID
+  if (b[0] === 0x30 && b[1] === 0x26 && b[2] === 0xb2 && b[3] === 0x75) return b.includes(ASF_VIDEO_STREAM) ? m('wmv') : m('wma'); // ASF header GUID
   if (ascii(0, 3) === 'ID3') return id3Payload(b);
   if (b[0] === 0xff && b[1] !== undefined && (b[1] & 0xf6) === 0xf0) return m('aac'); // ADTS (layer bits 00)
   if (b[0] === 0xff && b[1] !== undefined && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0) return m('mp3'); // MPEG frame sync
@@ -150,6 +168,20 @@ function zipSniff(b: Buffer, ext: string): Sniff {
   // [Content_Types].xml can push the part names past our window; trust an OOXML extension.
   if (['docx', 'xlsx', 'pptx', 'epub', 'odt'].includes(ext)) return { format: ext, confidence: 'content' };
   return null;
+}
+
+/** ASF stream-type GUID for video (BC19EFC0-5B4D-11CF-A8FD-00805F5CDF2B), as stored on disk. */
+const ASF_VIDEO_STREAM = Buffer.from('c0ef19bc4d5bcf11a8fd00805f5c442b', 'hex');
+
+/** MPEG-TS: 0x47 sync every 188 bytes (or 192 for M2TS, offset by a 4-byte timestamp). */
+function isTransportStream(b: Buffer): boolean {
+  for (const [start, stride] of [[0, 188], [4, 192]] as const) {
+    if (b.length < start + stride * 4 + 1) continue;
+    let ok = true;
+    for (let i = 0; i < 5 && ok; i++) ok = b[start + i * stride] === 0x47;
+    if (ok) return true;
+  }
+  return false;
 }
 
 function looksBinary(b: Buffer): boolean {

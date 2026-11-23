@@ -26,10 +26,10 @@ export interface InspectedFile {
 }
 
 export interface Preview {
-  kind: 'image' | 'audio' | 'text' | 'pdf' | 'none';
+  kind: 'image' | 'audio' | 'video' | 'text' | 'pdf' | 'none';
   /** data: URL thumbnail (images, album art). */
   thumbnail?: string;
-  /** ucmedia:// URL for in-app audio playback. */
+  /** ucmedia:// URL for in-app playback (audio, and video Chromium can decode). */
   mediaUrl?: string;
   text?: string;
   metadata?: MediaMetadata;

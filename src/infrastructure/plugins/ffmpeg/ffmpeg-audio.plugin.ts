@@ -33,7 +33,9 @@ const PROFILES: Record<string, EncoderProfile> = {
   amr: { encoder: 'libopencore_amrnb', muxer: 'amr', defaultBitrate: 12.2, artwork: false, allowedSampleRates: [8000], forceMono: true },
 };
 
-const INPUTS = ['mp3', 'wav', 'flac', 'aac', 'm4a', 'alac', 'ogg', 'opus', 'aiff', 'wma', 'amr'];
+const INPUTS = ['mp3', 'wav', 'flac', 'aac', 'm4a', 'alac', 'ogg', 'opus', 'aiff', 'wma', 'amr',
+  // Video containers: extracting the soundtrack is an audio conversion.
+  'mp4', 'mkv', 'webm', 'mov', 'avi', 'wmv', 'flv', 'mpeg', 'ts', '3gp', 'ogv'];
 
 export class FfmpegAudioPlugin implements ConverterPlugin {
   readonly id = 'ffmpeg-audio';
