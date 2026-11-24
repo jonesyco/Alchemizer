@@ -52,6 +52,11 @@ export function SettingsView() {
             <input type="number" min={1} max={16} value={settings.concurrency} onChange={(e) => save({ concurrency: Number(e.target.value) })} />
           </label>
           <p>Encoders already use several cores each, so values above half your core count rarely help. Largest file accepted: {bytes(settings.maxInputBytes)}.</p>
+          <label className="check">
+            <input type="checkbox" checked={settings.fasterReading === true} onChange={(e) => save({ fasterReading: e.target.checked })} />
+            Faster read-aloud
+          </label>
+          <p>Reads two or three passages at once. On a 14-thread laptop processor this read about 25% faster, but used about 2 GB more memory and kept the processor fully busy. Needs at least 8 CPU threads. Takes effect from the next passage.</p>
         </div>
 
         <div className="panel">

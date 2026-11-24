@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/jonesyco/alchemizer/actions/workflows/ci.yml/badge.svg)](https://github.com/jonesyco/alchemizer/actions/workflows/ci.yml)
 [![Release](https://github.com/jonesyco/alchemizer/actions/workflows/release.yml/badge.svg)](https://github.com/jonesyco/alchemizer/releases/latest)
-![Version](https://img.shields.io/badge/version-0.3.0-2b59c3)
+![Version](https://img.shields.io/badge/version-0.3.1-2b59c3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5b6575)
 ![Formats](https://img.shields.io/badge/formats-49-0e8c7f)
 ![GPU encoding](https://img.shields.io/badge/GPU%20encoding-NVENC%20%7C%20Quick%20Sync%20%7C%20AMF%20%7C%20VideoToolbox-5a3fc0)
@@ -27,7 +27,11 @@ Drop in files or whole folders. Alchemizer detects each file's real type from it
 
 ![Batch view](docs/images/batch.png)
 
-## What's new in 0.3.0
+## What's new
+
+**0.3.1: faster read-aloud and a new icon.** Turn on **Settings → Performance → Faster read-aloud** to read two or three passages at once (about 25–30% faster on a 14-thread laptop, using about 2 GB more memory).
+
+**0.3.0:**
 
 **New name.** Universal Converter is now Alchemizer. Settings, history and the voice model carry over automatically.
 
@@ -39,7 +43,7 @@ Drop in files or whole folders. Alchemizer detects each file's real type from it
 - **Video:** H.264, H.265, VP9 and AV1; resolution, frame rate, quality and trim; lossless remux when only the container changes; GPU encoding when available; video to animated GIF, still frame or soundtrack.
 - **Audio:** bitrate, sample rate, mono/stereo, loudness or peak normalisation. Tags and album art are kept.
 - **Images:** resize with or without keeping the aspect ratio, crop, quality, watermark, EXIF and colour-profile preservation, and transparency flattening for formats without alpha.
-- **Read aloud:** turn TXT, Markdown, HTML, DOCX, EPUB and PDF into MP3 or M4B audiobooks with natural English voices (23 American and British voices, four reading paces, and a sample to listen to first). Headings become chapter markers; PDF page numbers and running headers are left out. The inspector shows how long a document takes to read. A long book that's paused or interrupted carries on from where it stopped. It runs on your computer: the voice model downloads once (about 330 MB), then works offline.
+- **Read aloud:** turn TXT, Markdown, HTML, DOCX, EPUB and PDF into MP3 or M4B audiobooks with natural English voices (23 American and British voices, four reading paces, and a sample to listen to first). Headings become chapter markers; PDF page numbers and running headers are left out. The inspector shows how long a document takes to read. A long book that's paused or interrupted carries on from where it stopped, and an optional faster mode reads several passages at once on multi-core CPUs. It runs on your computer: the voice model downloads once (about 330 MB), then works offline.
 - **Documents:** anything to PDF, OCR for scanned PDFs (searchable PDF or text), PDF merge, split and compress, and extraction of images embedded in PDF and Office files.
 - **Safe by design:** input files are never executed, each job works in a private temp folder, output paths are checked so nothing is written outside the output folder, external tools run without a shell, and the UI is sandboxed.
 - **Extensible:** add a new format and the tool that converts it with a JSON file. No code changes or rebuild needed.

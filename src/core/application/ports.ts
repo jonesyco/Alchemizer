@@ -124,6 +124,8 @@ export interface SynthesizeOptions {
  */
 export interface SpeechSynthesizer {
   readonly sampleRate: number;
+  /** How many passages it can voice at once; callers keep this many requests in flight. */
+  readonly parallelism?: number;
   status(): Promise<SpeechModelStatus>;
   synthesize(text: string, opts: SynthesizeOptions): Promise<Float32Array>;
   dispose(): Promise<void>;
@@ -146,6 +148,8 @@ export interface AppSettings {
   soundFontPath?: string;
   ocrLanguage: string;
   theme: 'system' | 'light' | 'dark';
+  /** Read aloud with several engine processes: faster on multi-core CPUs, uses more memory. */
+  fasterReading?: boolean;
 }
 
 export interface HistoryRepository {

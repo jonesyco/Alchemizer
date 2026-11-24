@@ -104,14 +104,29 @@ export class SpeechPlugin implements ConverterPlugin {
     const fh = await open(pcmPath, 'r+').catch(() => open(pcmPath, 'w+'));
     await fh.truncate(state.samples * 4);
     let downloading = false;
+    const onDownload = (f: number) => {
+      downloading = f < 1;
+      ctx.reportProgress((doneChars / totalChars) * 0.95, f < 1 ? `downloading the voice model (${Math.round(f * 100)}%)` : 'loading the voice');
+    };
+    // With several engine processes, passages are voiced ahead and written in order,
+    // so the audio file and the resume state stay sequential.
+    const parallel = this.speech.parallelism ?? 1;
+    const ahead = parallel > 1 ? parallel * 2 : 1;
+    const inflight = new Map<number, Promise<Float32Array | null>>();
+    const launch = (j: number) => {
+      if (j >= units.length || inflight.has(j)) return;
+      const p = this.voice(units[j]!, voice, speed, ctx, onDownload);
+      p.catch(() => undefined); // awaited in order below; avoid unhandled rejections meanwhile
+      inflight.set(j, p);
+    };
+    if (parallel > 1) ctx.log('info', `Reading with ${parallel} voice engines in parallel.`);
     try {
       for (let i = state.done; i < units.length; i++) {
         const u = units[i]!;
         if (state.chapterStarts[u.chapter] === undefined) state.chapterStarts[u.chapter] = state.samples;
-        const voiced = await this.voice(u, voice, speed, ctx, (f) => {
-          downloading = f < 1;
-          ctx.reportProgress((doneChars / totalChars) * 0.95, f < 1 ? `downloading the voice model (${Math.round(f * 100)}%)` : 'loading the voice');
-        });
+        for (let j = i; j < i + ahead; j++) launch(j);
+        const voiced = await inflight.get(i)!;
+        inflight.delete(i);
         if (!voiced) state.skipped++;
         const body = voiced ? trimSilence(voiced, rate) : new Float32Array(0);
         const pause = new Float32Array(Math.round((u.pauseAfterMs / 1000) * rate));

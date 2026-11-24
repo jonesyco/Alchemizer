@@ -28,14 +28,36 @@ export function Icon({ name, size = 18, label }: { name: IconName; size?: number
   );
 }
 
-/** App mark: two stations joined by a line. */
+/** App mark: the flask from resources/icon.svg, lead turning into gold. */
 export function Mark() {
+  const flask = 'M28.6 12.5 V26.2 L16.4 46.4 Q15 49.2 18.2 49.2 H45.8 Q49 49.2 47.6 46.4 L35.4 26.2 V12.5';
   return (
-    <svg className="rail-mark" viewBox="0 0 36 36" aria-label="Alchemizer">
-      <rect width="36" height="36" rx="9" fill="var(--accent)" />
-      <path d="M9 23 L18 13 L27 23" stroke="var(--accent-ink)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="9" cy="23" r="3.5" fill="var(--accent)" stroke="var(--accent-ink)" strokeWidth="2.4" />
-      <circle cx="27" cy="23" r="3.5" fill="var(--accent-ink)" />
+    <svg className="rail-mark" viewBox="0 0 64 64" role="img" aria-label="Alchemizer">
+      <defs>
+        <linearGradient id="mark-bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2b4a9c" />
+          <stop offset="1" stopColor="#162457" />
+        </linearGradient>
+        <linearGradient id="mark-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe08a" />
+          <stop offset="1" stopColor="#e9a822" />
+        </linearGradient>
+        <clipPath id="mark-inside">
+          <path d={`${flask} Z`} />
+        </clipPath>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="url(#mark-bg)" />
+      <g transform="translate(0 2.6)">
+        <g clipPath="url(#mark-inside)">
+          <path fill="url(#mark-gold)" d="M10 40.5 C14 40.5 14.5 39.6 15.5 39.6 S17.5 41.6 18.8 41.6 S21 37.4 22.4 37.4 S24.6 43.4 26 43.4 S28.2 35.6 29.6 35.6 S31.8 44.6 33.2 44.6 S35.4 36.4 36.8 36.4 S39 43 40.4 43 S42.6 38.6 44 38.6 S46.2 41.2 47.6 41.2 S50 40.5 54 40.5 V56 H10 Z" />
+          <rect x="22.6" y="41.4" width="5.6" height="5.6" rx="0.8" fill="#5d6b8a" transform="rotate(-14 25.4 44.2)" />
+        </g>
+        <path d={flask} fill="none" stroke="url(#mark-gold)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M25.5 12 H38.5" stroke="url(#mark-gold)" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="32.6" cy="31.2" r="2.5" fill="none" stroke="#ffe08a" strokeWidth="1.7" />
+        <circle cx="32" cy="20.6" r="1.15" fill="#ffe08a" />
+      </g>
+      <path d="M32 3.2 L33.6 7.2 L37.6 8.8 L33.6 10.4 L32 14.4 L30.4 10.4 L26.4 8.8 L30.4 7.2 Z" fill="#ffe08a" />
     </svg>
   );
 }

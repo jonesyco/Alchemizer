@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { CompressPdfCommand, ConvertFileCommand, ExtractImagesCommand, MergePdfCommand, OcrCommand, SplitPdfCommand } from '../core/application/commands';
+import type { AppSettings } from '../core/application/ports';
 import type { ConvertSpec } from '../core/domain/conversion';
 import { ConversionError, toConversionError } from '../core/domain/errors';
 import { T, type AppServices } from '../infrastructure/bootstrap';
-import { channel, EVENT_CHANNEL, type Capabilities, type InspectedFile, type QueueState } from '../shared/ipc';
+import { channel, EVENT_CHANNEL, PROJECT_URL, type Capabilities, type InspectedFile, type QueueState } from '../shared/ipc';
 import { conversionOptions, localPath, oneOf, pathList, str } from './ipc-validate';
 import type { PreviewService } from './preview';
 import { VOICE_IDS } from '../core/domain/speech';
@@ -17,6 +18,8 @@ export interface IpcExtras {
   /** Registers a local file for in-app playback and returns its alchemizer-media:// URL. */
   mediaUrl: (path: string) => string;
   sampleDir: string;
+  /** Lets main react to settings it owns, such as the speech engine layout. */
+  onSettingsChanged?: (settings: AppSettings) => void;
 }
 
 export function registerIpc(services: AppServices, getWindow: () => BrowserWindow | null, preview: PreviewService, extras: IpcExtras): void {
@@ -232,11 +235,14 @@ export function registerIpc(services: AppServices, getWindow: () => BrowserWindo
     if (p.theme !== undefined) patch.theme = oneOf(p.theme, ['system', 'light', 'dark'] as const, 'theme');
     if (p.ocrLanguage !== undefined && /^[a-z_+]{3,40}$/.test(String(p.ocrLanguage))) patch.ocrLanguage = String(p.ocrLanguage);
     if (p.soundFontPath !== undefined) patch.soundFontPath = p.soundFontPath ? localPath(p.soundFontPath) : undefined;
+    if (p.fasterReading !== undefined) patch.fasterReading = p.fasterReading === true;
     if (p.concurrency !== undefined) {
       patch.concurrency = Math.max(1, Math.min(16, Math.round(Number(p.concurrency)) || 1));
       queue.setConcurrency(patch.concurrency as number);
     }
-    return history.saveSettings(patch);
+    const saved = await history.saveSettings(patch);
+    if (patch.fasterReading !== undefined) extras.onSettingsChanged?.(saved);
+    return saved;
   });
 
   // Opening a file hands it to the OS default app. Only allow files this app
@@ -249,4 +255,5 @@ export function registerIpc(services: AppServices, getWindow: () => BrowserWindo
     if (err) throw new ConversionError('INPUT_NOT_FOUND', err);
   });
   handle('showInFolder', (p) => shell.showItemInFolder(localPath(p)));
+  handle('openProjectPage', () => shell.openExternal(PROJECT_URL));
 }

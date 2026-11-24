@@ -6,6 +6,7 @@ import { extname, join } from 'node:path';
 import { app, BrowserWindow, nativeTheme, protocol, session, utilityProcess } from 'electron';
 import { bootstrap, T, type AppServices } from '../infrastructure/bootstrap';
 import { KokoroSynthesizer, type SpawnWorker } from '../infrastructure/speech/kokoro-synthesizer';
+import { SpeechPool, speechLayout } from '../infrastructure/speech/speech-pool';
 import type { FromWorker } from '../infrastructure/speech/protocol';
 import { ElectronHtmlRenderer } from './electron-html-renderer';
 import { ElectronPdfRasterizer } from './electron-pdf-rasterizer';
@@ -15,7 +16,7 @@ import { PreviewService } from './preview';
 const isDev = !!process.env['ELECTRON_RENDERER_URL'];
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
-let speech: KokoroSynthesizer | null = null;
+let speech: SpeechPool | null = null;
 
 /**
  * Runs the speech model in an Electron utility process: a Node process with
@@ -121,7 +122,8 @@ app.whenReady().then(async () => {
   const userData = app.getPath('userData');
   // Test runs can point at an already-downloaded model instead of fetching 330 MB per run.
   const models = process.env['ALCHEMIZER_E2E'] === '1' && process.env['ALCHEMIZER_SPEECH_MODELS'] ? process.env['ALCHEMIZER_SPEECH_MODELS'] : join(userData, 'models');
-  speech = new KokoroSynthesizer(utilitySpawner(join(__dirname, 'speech-worker.js')), models);
+  const spawnSpeech = utilitySpawner(join(__dirname, 'speech-worker.js'));
+  speech = new SpeechPool((threads) => new KokoroSynthesizer(spawnSpeech, models, { threads }), speechLayout(false));
   services = await bootstrap({
     speech,
     userDataDir: userData,
@@ -144,7 +146,13 @@ app.whenReady().then(async () => {
     return `alchemizer-media://${token}/`;
   };
   const preview = new PreviewService(c.get(T.formats), c.get(T.probe), c.get(T.tools), c.get(T.runner), mediaUrl);
-  registerIpc(services, () => mainWindow, preview, { mediaUrl, sampleDir: join(userData, 'cache', 'voice-samples') });
+  const pool = speech;
+  pool.setLayout(speechLayout(services.settings.fasterReading === true));
+  registerIpc(services, () => mainWindow, preview, {
+    mediaUrl,
+    sampleDir: join(userData, 'cache', 'voice-samples'),
+    onSettingsChanged: (s) => pool.setLayout(speechLayout(s.fasterReading === true)),
+  });
 
   mainWindow = createWindow();
   mainWindow.on('closed', () => (mainWindow = null));

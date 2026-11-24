@@ -22,7 +22,7 @@ extraResources:
     to: plugins
 win:
   target: [nsis]
-  icon: resources/icon.png
+  icon: resources/icon.ico
   # A files list with only exclusions would make electron-builder include everything.
   files:
     - out/**/*
@@ -53,3 +53,6 @@ nsis:
   artifactName: ${productName}-Setup-${version}.${ext}
   uninstallDisplayName: Alchemizer
   deleteAppDataOnUninstall: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico

@@ -3,6 +3,7 @@
 //   argv[2] === 'fail-init'  → reports a failed model download
 //   text containing CRASH    → the process dies
 //   text containing BROKEN   → that passage fails
+//   argv[2] === 'jitter'     → replies after a random delay, so parallel replies arrive out of order
 const mode = process.argv[2] ?? '';
 const send = (m) => process.send(m);
 process.on('message', (m) => {
@@ -19,7 +20,8 @@ process.on('message', (m) => {
     const voiced = Math.round((rate * 0.004 * m.text.length) / m.speed);
     const samples = new Float32Array(pad + voiced + pad);
     for (let i = 0; i < voiced; i++) samples[pad + i] = 0.3 * Math.sin((2 * Math.PI * 220 * i) / rate);
-    send({ type: 'audio', id: m.id, samples });
+    if (mode === 'jitter') setTimeout(() => send({ type: 'audio', id: m.id, samples }), Math.random() * 40);
+    else send({ type: 'audio', id: m.id, samples });
   }
 });
 process.on('disconnect', () => process.exit(0));

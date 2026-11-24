@@ -31,7 +31,7 @@ const methods = [
   'jobs', 'jobLogs', 'jobAction', 'queueAction', 'setConcurrency',
   'history', 'clearHistory', 'requeue',
   'favorites', 'saveFavorite', 'removeFavorite',
-  'settings', 'saveSettings', 'openOutput', 'showInFolder',
+  'settings', 'saveSettings', 'openOutput', 'showInFolder', 'openProjectPage',
   'speechStatus', 'speechSample',
 ] as const;
 

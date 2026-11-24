@@ -116,9 +116,14 @@ export interface AlchemizerApi {
 
   openOutput(path: string): Promise<void>;
   showInFolder(path: string): Promise<void>;
+  /** Opens the project's GitHub page in the system browser. */
+  openProjectPage(): Promise<void>;
 
   onEvent(cb: (e: DomainEvent) => void): () => void;
 }
+
+/** The only external page the app opens; fixed here so the renderer can't ask for others. */
+export const PROJECT_URL = 'https://github.com/jonesyco/alchemizer';
 
 /** Channel names: one per method, prefixed. */
 export const channel = (method: string) => `alchemizer:${method}`;

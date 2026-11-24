@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
@@ -12,6 +12,7 @@ import { ConversionError } from '@core/domain/errors';
 import { KokoroSynthesizer, nodeWorkerSpawner } from '@infra/speech/kokoro-synthesizer';
 import { htmlToDocx, htmlToEpub } from '@infra/plugins/documents/office';
 import { voiceSample } from '@infra/speech/voice-sample';
+import { SpeechPool, speechLayout } from '@infra/speech/speech-pool';
 
 const FAKE = resolve(__dirname, '../fixtures/fake-speech-worker.mjs');
 
@@ -258,6 +259,58 @@ describe.runIf(!!process.env['PATH'])('read aloud', () => {
     const info = await app.container.get(T.engine).inspect(join(dir, 'book.md'));
     expect(info.metadata?.wordCount).toBeGreaterThan(40);
     expect(app.container.get(T.engine).estimate(info, 'wav', {})).toBeGreaterThan(24000 * 2 * 10);
+  });
+});
+
+describe('faster read-aloud (several engines)', () => {
+  const opts = { voice: 'af_heart', speed: 1 };
+  /** Puts stand-in model files where status() looks, as after a finished download. */
+  const installModel = async (root: string) => {
+    const m = join(root, 'onnx-community', 'Kokoro-82M-v1.0-ONNX');
+    await mkdir(join(m, 'onnx'), { recursive: true });
+    await Promise.all([writeFile(join(m, 'onnx', 'model.onnx'), 'x'), writeFile(join(m, 'tokenizer.json'), '{}'), writeFile(join(m, 'config.json'), '{}')]);
+  };
+
+  it('downloads with one engine, then spreads passages across the pool', async () => {
+    const models = join(dir, 'pool-models');
+    let n = 0;
+    const pool = new SpeechPool((threads) => new KokoroSynthesizer(nodeWorkerSpawner(FAKE, { args: ['jitter'], onSpawn: () => n++ }), models, { threads, idleMs: 60_000 }), { workers: 3, threads: 2 });
+    await pool.synthesize('First.', opts);
+    expect(n).toBe(1); // model not on disk yet: only one engine, so it downloads once
+    await installModel(models);
+    const many = await Promise.all(Array.from({ length: 6 }, (_, i) => pool.synthesize(`Passage number ${i}.`, opts)));
+    expect(many.every((a) => a.length > 0)).toBe(true);
+    expect(n).toBe(3);
+    expect(pool.parallelism).toBe(3);
+    pool.setLayout({ workers: 1, threads: 4 });
+    expect(pool.parallelism).toBe(1);
+    await pool.synthesize('After the switch.', opts);
+    expect(n).toBe(4); // a fresh engine with the new thread count
+    await pool.dispose();
+  });
+
+  it('produces exactly the same audio as reading one passage at a time', async () => {
+    if (!ffmpeg) return;
+    const models = join(dir, 'par-models');
+    await installModel(models);
+    const pool = new SpeechPool((threads) => new KokoroSynthesizer(nodeWorkerSpawner(FAKE, { args: ['jitter'] }), models, { threads, idleMs: 60_000 }), { workers: 3, threads: 2 });
+    const parApp = await bootstrap({ userDataDir: join(dir, 'par-data'), pluginDirs: [], enableOcr: false, speech: pool, logger: { log: () => {} } });
+    const long = Array.from({ length: 8 }, (_, i) => `## Part ${i + 1}\n\nSentence ${i + 1} of the story. Another line follows it here.\n`).join('\n');
+    await writeFile(join(dir, 'par.md'), `# Parallel\n\n${long}`);
+    const logs: string[] = [];
+    const par = await parApp.container.get(T.engine).convert({ inputPath: join(dir, 'par.md'), outputFormat: 'wav', outputDir: join(dir, 'par-out'), options: {} }, { signal: new AbortController().signal, progress: () => {}, log: (_l, m) => logs.push(m) });
+    const seq = await convert(join(dir, 'par.md'), 'wav');
+    expect(logs.join('\n')).toMatch(/Reading with 3 voice engines/);
+    expect((await readFile(par.outputs[0]!)).equals(await readFile(seq.outputs[0]!))).toBe(true);
+    await pool.dispose();
+  });
+
+  it('chooses a layout from the core count', () => {
+    expect(speechLayout(false, 14)).toEqual({ workers: 1, threads: 7 });
+    expect(speechLayout(true, 4)).toEqual(speechLayout(false, 4));
+    expect(speechLayout(true, 14)).toEqual({ workers: 3, threads: 4 });
+    expect(speechLayout(true, 8)).toEqual({ workers: 2, threads: 4 });
+    expect(speechLayout(true, 32)).toEqual({ workers: 3, threads: 4 });
   });
 });
 

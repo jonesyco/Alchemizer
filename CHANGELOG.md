@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-11-23)
+
+- **New icon:** a gold flask turning lead into gold, with a sound wave for a surface. Used for the app, the installer and uninstaller, and the sidebar logo.
+- **Faster read-aloud** (Settings → Performance, off by default): reads two or three passages at once using separate voice engines. On a 14-thread laptop processor a real job finished 28% faster (56.8 s instead of 72.5 s) with identical audio, at the cost of about 2 GB more memory. Needs at least 8 CPU threads.
+- The bottom bar shows queue totals only, with "a jonesyco project" linking to the GitHub page; individual jobs are in the Jobs view.
+
 ## 0.3.0 (2026-11-22)
 
 ### Renamed to Alchemizer
